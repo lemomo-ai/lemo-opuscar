@@ -1,9 +1,11 @@
 #!/bin/sh
 # Lemo-Opuscar skill: find or install the style library, then print its path.
 #   sh setup.sh                    library ready? (clone on first run, update later) → which package tiers are installed, LIB=<path>
-#   sh setup.sh deps [voice] [music]
-#                                  install packages: core = Node packages, headless browser, Python core tier;
-#                                  voice = TTS and speech check (+ the English voice model); music = pluck.py (numba)
+#   sh setup.sh deps [voice] [music] [reference]
+#                                  install packages: core = Node packages, headless browser, Python core tier, and ffmpeg 7+
+#                                  (a project static build in .tools/ffmpeg when the system's is older: core/render/ffmpeg.sh);
+#                                  voice = TTS and speech check (+ the English voice model); music = pluck.py (numba);
+#                                  reference = Instagram Reel downloaders for core/reference/reel.py (yt-dlp, gallery-dl, instaloader)
 #   sh setup.sh demo <slug>        add one style's demo source and poster to the library (reference only)
 # The library is a sparse clone of the main branch: guides, core/ tools and every STYLE.md. Big assets: tools/fetch.sh.
 # LEMO_OPUSCAR_HOME = where the library lives (default: the clone you stand in, else ~/lemo-opuscar).
@@ -84,7 +86,7 @@ lock_deps() {
 case "$1" in
   deps)
     shift; tiers=core
-    for t in "$@"; do case $t in voice|music) tiers="$tiers $t" ;; *) echo "usage: sh setup.sh deps [voice] [music]"; exit 1 ;; esac; done
+    for t in "$@"; do case $t in voice|music|reference) tiers="$tiers $t" ;; *) echo "usage: sh setup.sh deps [voice] [music] [reference]"; exit 1 ;; esac; done
     cd "$LIB"; lock_deps "sh setup.sh"
     command -v npm >/dev/null || { echo "✗ npm not found: install Node 20+ first"; exit 1; }
     if ! node_ok; then
@@ -110,6 +112,8 @@ case "$1" in
       else .venv/bin/python -m pip install --quiet --disable-pip-version-check -r "$(req "$t")"; fi
       pysig "$(req "$t")" > ".venv/.lemo-$t"
     done
+    # ffmpeg 7+: the system's when new enough, else a checksum-verified static build in .tools/ffmpeg (a no-op once there)
+    sh core/render/ffmpeg.sh ensure >/dev/null || echo "! ffmpeg 7+ could not be set up (message above): sh core/render/ffmpeg.sh install"
     case " $tiers " in *" voice "*) [ -f core/tts/kokoro-v1.0.onnx ] && [ -f core/tts/voices-v1.0.bin ] || sh tools/fetch.sh voice ;; esac
     ;;
   demo)
@@ -127,10 +131,13 @@ miss=""
 if command -v node >/dev/null; then
   [ "$(node -p 'process.versions.node.split(".")[0]')" -ge 20 ] || miss="$miss node20+(found $(node -v))"
 else miss="$miss node20+"; fi
-if command -v ffmpeg >/dev/null; then
-  ffv=$(ffmpeg -version 2>/dev/null | sed -n '1s/^ffmpeg version n\{0,1\}\([0-9][0-9]*\)\..*/\1/p')
-  [ -z "$ffv" ] || [ "$ffv" -ge 7 ] || miss="$miss ffmpeg7+(found $ffv.x)"
-else miss="$miss ffmpeg"; fi
+# ffmpeg: the project build (core/render/ffmpeg.sh, installed by 'deps' and on first render) or a system ffmpeg 7+
+if ! sh "$LIB/core/render/ffmpeg.sh" path >/dev/null 2>&1; then
+  if command -v ffmpeg >/dev/null; then
+    ffv=$(ffmpeg -version 2>/dev/null | sed -n '1s/^ffmpeg version n\{0,1\}\([0-9][0-9]*\)\..*/\1/p')
+    miss="$miss ffmpeg7+(found ${ffv:-?}.x; 'sh setup.sh deps' installs a project build)"
+  else miss="$miss ffmpeg(sh setup.sh deps installs a project build)"; fi
+fi
 command -v uv >/dev/null || find_py >/dev/null || miss="$miss python3.11+(or uv)"
 [ -n "$miss" ] && echo "! missing:$miss"
 # packages never installed, or installed from a package.json or requirements file that has changed since (a marker is there)
@@ -143,8 +150,8 @@ fi
 mark() { if "$@"; then printf '✓'; else printf '✗'; fi; }
 core_ok() { node_ok && py_ok core; }
 voice_ok() { py_ok voice && [ -f "$LIB/core/tts/kokoro-v1.0.onnx" ] && [ -f "$LIB/core/tts/voices-v1.0.bin" ]; }
-add=""; voice_ok || add="$add voice"; py_ok music || add="$add music"
-tline="packages: core $(mark core_ok) · voice $(mark voice_ok) · music $(mark py_ok music)"
+add=""; voice_ok || add="$add voice"; py_ok music || add="$add music"; py_ok reference || add="$add reference"
+tline="packages: core $(mark core_ok) · voice $(mark voice_ok) · music $(mark py_ok music) · reference $(mark py_ok reference)"
 core_ok && [ -n "$add" ] && tline="$tline  (when a film needs them: sh setup.sh deps$add)"
 echo "$tline"
 echo "LIB=$LIB"

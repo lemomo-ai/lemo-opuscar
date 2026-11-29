@@ -1,6 +1,9 @@
 node_modules/
 .venv/
 .lemo-deps.lock/
+# project-managed tools (core/render/ffmpeg.sh) and the local reference cache when LEMO_REF_CACHE points inside the library
+.tools/
+references/
 __pycache__/
 .DS_Store
 # Models and large assets (the docs say where to download them)

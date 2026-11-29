@@ -6,6 +6,12 @@
 // <out>.lock holds the owner's pid; if the owner is gone, or the lock file hasn't been refreshed for over 12 hours (the pid was reused by another process), it counts as stale and a new render takes over.
 import fs from 'fs'; import path from 'path'; import { spawn, execFileSync } from 'child_process';
 import { openDemo, closeServer, requireDemo, takeSize, GL_LOST_HELP, glLost } from './page.mjs';
+// ffmpeg 7+ from core/render/ffmpeg.sh (the project build, installed on first use) goes first on PATH for every ffmpeg spawned below
+try {
+  const ffbin = execFileSync('sh', [path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), 'ffmpeg.sh'), 'ensure'],
+    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim();
+  if (ffbin) process.env.PATH = ffbin + path.delimiter + process.env.PATH;
+} catch { console.error('video.mjs: no ffmpeg 7+ from core/render/ffmpeg.sh; using the ffmpeg on PATH'); }
 const args = process.argv.slice(2), { w: W, h: H } = takeSize(args), opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const dir = args[0]; requireDemo(dir);
 const FPS = +opt('--fps', 24), WK = +opt('--workers', 3), Q = opt('--q', '');

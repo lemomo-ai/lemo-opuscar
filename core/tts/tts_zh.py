@@ -13,6 +13,12 @@ Exits with an error when the network is down or blocked (exit code 2; bad input 
 """
 import sys, io, json, os, re, asyncio, hashlib, subprocess, argparse
 import numpy as np, soundfile as sf
+# ffmpeg 7+ from core/render/ffmpeg.sh (the project build when the system's is older) goes first on PATH
+try:
+    _ff = subprocess.run(['sh', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'render', 'ffmpeg.sh'), 'ensure'],
+                         capture_output=True, text=True).stdout.strip()
+    if _ff: os.environ['PATH'] = _ff + os.pathsep + os.environ.get('PATH', '')
+except OSError: pass
 SR = 24000
 
 

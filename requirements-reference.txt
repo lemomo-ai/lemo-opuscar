@@ -1,0 +1,5 @@
+# Reference tier: Instagram Reel downloads for core/reference/reel.py (yt-dlp first, gallery-dl and instaloader as fallbacks).
+# Install: sh plugin/skills/lemo-opuscar/scripts/setup.sh deps reference
+yt-dlp>=2025.1.1
+gallery-dl>=1.28
+instaloader>=4.14

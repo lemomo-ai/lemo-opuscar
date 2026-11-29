@@ -29,6 +29,8 @@ case "$GR" in ''|*[!0-9.]*) die "grain must be a number (0 = none), got '$GR'";;
 case "${LEMO_COLOR:-}" in ''|bt709) ;; *) die "LEMO_COLOR must be bt709 or unset, got '$LEMO_COLOR'";; esac
 # ffmpeg 7 or newer, as TECHNIQUE.md asks (older ones misreport the audio's length or reject the limiter's options with cryptic errors).
 # Only the newest ffmpeg is supported: an older one stops here with a clear message. A version that isn't a number (a git build) is let through
+# The project-managed build (core/render/ffmpeg.sh) comes first on PATH; it is installed on first use when the system's is older than 7
+FFBIN=$(sh "$(dirname "$0")/ffmpeg.sh" ensure) && PATH="$FFBIN:$PATH" && export PATH || echo "mux.sh: no project ffmpeg 7+ (see the message above); trying the one on PATH" >&2
 command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null || die "ffmpeg and ffprobe are needed (ffmpeg 7 or newer) and aren't on PATH"
 FFV=$(ffmpeg -version 2>/dev/null | sed -n '1s/^ffmpeg version n\{0,1\}\([0-9][0-9]*\)\..*/\1/p')
 [ -z "$FFV" ] || [ "$FFV" -ge 7 ] || die "needs ffmpeg 7 or newer, found $(ffmpeg -version 2>/dev/null | sed -n '1s/^ffmpeg version \([^ ]*\).*/\1/p'): update ffmpeg (Ubuntu 24.04 ships 6.1; use a static build such as https://johnvansickle.com/ffmpeg/)"

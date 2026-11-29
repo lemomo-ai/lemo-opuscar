@@ -11,6 +11,8 @@ Command reference for `core/` and `tools/`. How the pieces fit together is in [`
 | `… setup.sh deps voice` | adds `requirements-voice.txt` (kokoro-onnx, edge-tts, faster-whisper) and the Kokoro model |
 | `… setup.sh deps music` | adds `requirements-music.txt` (numba, for `pluck.py`; `sampler.py` needs only the core) |
 | `… setup.sh demo <slug>` | adds one style's demo source and poster (to read, not to render) |
+| `… setup.sh deps reference` | adds `requirements-reference.txt` (yt-dlp, gallery-dl, instaloader) for `core/reference/reel.py` |
+| `sh core/render/ffmpeg.sh ensure` \| `install` \| `check` \| `path` | ffmpeg 7+ (below) |
 | `sh tools/fetch.sh voice` \| `hdri` \| `instruments <lib>` \| `instruments all` | Kokoro model · HDRIs · a sample library (`freepats`, `karoryfer`, `salamander`, `vcsl`, `vsco2ce`) |
 
 Sizes are in TECHNIQUE.md §1.
@@ -44,6 +46,36 @@ All four page tools take `--size WxH` (default `1920x1080`, even numbers) and `-
 **readcheck** asks the page for `window.TEXTS(t)` at every step. Each text must stay fully in frame, unchanged, for at least CJK characters ÷ 4.5 + other non-space characters ÷ 15 + 1.5 s, and never less than `--min`. A new `text` under the same `id` starts a new piece. Text marked `pass: true` (a shop sign in a fly-through, a label the camera sweeps past, fine-print licence credits on the end card) is listed as passing and not timed; never mark text the film needs read. Subtitles are checked by their `.srt`, not here.
 
 **mux** runs a two-pass `loudnorm` to −14 LUFS / true peak −1.2 dB and a 4× oversampled, delay-compensated limiter for a true peak at or under −1 dBTP (if AAC still pushes a peak over, it encodes the audio again with a lower ceiling, picture copied, up to three times, and warns if the peak is still over), adds film grain (`grain` 0 = none) and prints the measured loudness. Silent audio is left at its level with a warning; short audio is padded, long audio cut at the picture's end; missing, damaged or truncated audio is refused. It never leaves a partial file.
+
+## ffmpeg 7+
+
+`core/render/ffmpeg.sh` gives every tool an ffmpeg 7 or newer. `video.mjs`, `mux.sh`, `tts_zh.py` and `reel.py` call `ensure` and put the folder it prints first on PATH: the project build in `$LIB/.tools/ffmpeg/bin` (ignored by git) when present, else a system ffmpeg 7+, else it installs the project build there on first use (one time, ~80 MB), so a new clone or a fresh container needs no manual step. `setup.sh deps` runs it too.
+
+| Command | What it does |
+|---|---|
+| `sh core/render/ffmpeg.sh ensure` | print the bin folder of an ffmpeg 7+, installing the project build if needed; exit 1 if none |
+| `sh core/render/ffmpeg.sh install` | (re)install the project build: BtbN/FFmpeg-Builds (sha256 from its `checksums.sha256`, the oldest maintained major ≥ 7), else johnvansickle.com (md5); Linux x86_64 / arm64. Elsewhere install ffmpeg 7+ yourself (macOS: `brew install ffmpeg`) |
+| `sh core/render/ffmpeg.sh check` | which ffmpeg the tools use, its version, and a compatibility test (x264, AAC, loudnorm, alimiter, ebur128, concat) |
+| `sh core/render/ffmpeg.sh path` | like `ensure`, without installing |
+
+`LEMO_FETCH=0` forbids the download; `LEMO_FFMPEG_HOME` moves the build; `LEMO_FFMPEG_BTBN_URL` points at a mirror of the BtbN release.
+
+## Reference Reels
+
+`core/reference/reel.py` downloads public Instagram Reels to study (needs `setup.sh deps reference`), validates each one and keeps it in a persistent cache, so a reference is never downloaded twice.
+
+| Command | What it does |
+|---|---|
+| `.venv/bin/python core/reference/reel.py get <url\|id>… [--cookies FILE] [--cookies-from-browser B] [--refresh] [--json]` | the cached file's path per Reel; downloads only what isn't cached |
+| `… reel.py import <url\|id> <file>` | put a video the user downloaded or uploaded by hand into the cache (validated) |
+| `… reel.py list` · `path <id>` · `verify [<id>…]` · `forget <id>` | list the cache, print one path, re-check sha256 + decode, remove one |
+
+- **Methods, in order**: yt-dlp (primary), gallery-dl, instaloader, then the video URL in Instagram's own public embed page. A file counts only after validation: not a web page, a video stream with frame size and duration, and a full decode without errors (ffprobe/ffmpeg).
+- **Limits are respected, never bypassed**: no login automation, passwords or proxy rotation; private or removed Reels stay unavailable. A rate limit (HTTP 429) or an unreachable network stops the chain (switching downloaders would only add load), waits `LEMO_REF_RETRY_WAIT` s (default 60) and retries yt-dlp once.
+- **Optional session**: the user's own logged-in cookies, Netscape `cookies.txt` from their browser: `--cookies FILE`, else `$LEMO_IG_COOKIES`, else `~/.config/lemo-opuscar/instagram-cookies.txt`. It must be a regular file readable only by its owner (`chmod 600`), and is never copied, logged or cached. An expired `sessionid` is noticed before use; a session Instagram refuses is reported (log in again, export again) and the method is retried anonymously.
+- **Manual upload last**: when every method fails, exit 3 with the reason and the `import` command.
+- **Cache**: `$LEMO_REF_CACHE`, else `$XDG_CACHE_HOME/lemo-opuscar/references`, else `~/.cache/lemo-opuscar/references`: `instagram/<ID>/<ID>.mp4` + `meta.json` (URL, method, sha256, size, duration, frame size, codecs, caption, attempts) and `index.json` (sha256 → ID; an identical video under a second ID is hard-linked, not stored twice). A cached file is re-checked by sha256 before reuse and fetched again if damaged. It lives outside the library, so it survives updates and new clones on the same machine; on an ephemeral cloud container point `LEMO_REF_CACHE` at storage that persists.
+- Exit codes: 0 ok · 1 failure · 2 usage · 3 every method failed (manual upload needed) · 4 setup (ffprobe missing).
 
 ## Audio
 
@@ -87,7 +119,9 @@ The styles marked ✦ in the style list (`"needs": ["image-generation"]` in thei
 | `PLAYWRIGHT_CHROME` | a Chrome / headless-shell executable instead of Playwright's |
 | `LEMO_ANGLE` | WebGL backend (default `metal` on macOS; `default` passes none). A virtualised adapter (most cloud VMs and CI runners) creates the demo's context and then drops it, so WebGL styles draw nothing: `LEMO_ANGLE=swiftshader` asks for software rendering up front and renders them, slowly |
 | `RENDER_SLOTS` | optional; limits concurrent full renders across processes |
-| `LEMO_FETCH=0` | `sampler.py` doesn't download missing sample libraries; it stops and names the `fetch.sh` commands |
+| `LEMO_FETCH=0` | `sampler.py` doesn't download missing sample libraries; it stops and names the `fetch.sh` commands; `ffmpeg.sh` doesn't download ffmpeg |
+| `LEMO_FFMPEG_HOME`, `LEMO_FFMPEG_BTBN_URL` | where the project ffmpeg lives (default `$LIB/.tools/ffmpeg`); a mirror of the BtbN release |
+| `LEMO_REF_CACHE`, `LEMO_IG_COOKIES`, `LEMO_REF_RETRY_WAIT`, `LEMO_REF_TIMEOUT` | reference cache folder; the user's cookies.txt; seconds to wait after a rate limit (0 = no retry); seconds per download attempt |
 | `LEMO_COLOR=bt709` | `mux.sh` writes limited-range BT.709 instead of the default full-range output |
 | `WHISPER_MODEL` | Whisper model name or local folder for `asr_check.py` (same as `--model`; default `base.en` for English, `small` for Chinese, `base` otherwise) |
 | `HF_ENDPOINT` | Hugging Face mirror for the Whisper download |
