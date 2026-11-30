@@ -2,9 +2,39 @@
 // to use a different executable: PLAYWRIGHT_CHROME=/path/to/chrome-headless-shell
 // GPU: on macOS, Metal explicitly (on newer headless-shell, --use-angle=gl falls back to SwiftShader software rendering, ~6x slower);
 //      other systems get no forced backend. LEMO_ANGLE=metal|gl|vulkan|swiftshader… overrides it; LEMO_ANGLE=default means don't pass --use-angle.
-export const EXE = process.env.PLAYWRIGHT_CHROME || undefined;   // undefined = let playwright find it
-const angle = process.env.LEMO_ANGLE || (process.platform === 'darwin' ? 'metal' : 'default');
-export const ARGS = [...(angle === 'default' ? [] : [`--use-angle=${angle}`]), '--enable-gpu', '--ignore-gpu-blocklist', '--font-render-hinting=none', '--force-color-profile=srgb'];
+import fs from 'fs';
+import path from 'path';
+import os from 'os';
+
+function findChrome() {
+  if (process.env.PLAYWRIGHT_CHROME && fs.existsSync(process.env.PLAYWRIGHT_CHROME)) return process.env.PLAYWRIGHT_CHROME;
+  try {
+    const home = process.env.HOME || process.env.USERPROFILE || os.homedir() || '';
+    const dir = path.join(home, '.cache', 'ms-playwright');
+    if (fs.existsSync(dir)) {
+      const entries = fs.readdirSync(dir).filter(n => n.startsWith('chromium_headless_shell-')).sort().reverse();
+      for (const e of entries) {
+        for (const sub of ['chrome-headless-shell-linux64/chrome-headless-shell', 'chrome-headless-shell-mac-arm64/chrome-headless-shell', 'chrome-headless-shell-win64/chrome-headless-shell.exe']) {
+          const cand = path.join(dir, e, sub);
+          if (fs.existsSync(cand)) return cand;
+        }
+      }
+    }
+  } catch (_) {}
+  return undefined;
+}
+
+export const EXE = findChrome();
+const hasLinuxGpu = process.platform === 'linux' && (fs.existsSync('/dev/nvidia0') || fs.existsSync('/dev/dri'));
+const defaultAngle = process.platform === 'darwin' ? 'metal' : (hasLinuxGpu ? 'vulkan' : 'default');
+const angle = process.env.LEMO_ANGLE || defaultAngle;
+export const ARGS = [
+  ...(angle === 'default' ? [] : ['--use-gl=angle', `--use-angle=${angle}`]),
+  '--enable-gpu',
+  '--ignore-gpu-blocklist',
+  '--font-render-hinting=none',
+  '--force-color-profile=srgb'
+];
 
 // A lost WebGL context leaves the page alive but no longer drawing: the frames come out blank and the render would still
 // exit 0. Two causes: a virtualised GPU (most cloud VMs and CI runners: Chrome creates the context and drops it right away),

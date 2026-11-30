@@ -10,6 +10,39 @@ const args = process.argv.slice(2), { w: W, h: H } = takeSize(args), opt = (k, d
 const dir = args[0]; requireDemo(dir);
 const FPS = +opt('--fps', 24), WK = +opt('--workers', 3), Q = opt('--q', '');
 if (!(FPS > 0) || !Number.isInteger(WK) || WK < 1) { console.error('bad --fps / --workers: fps must be > 0, workers an integer ≥ 1'); process.exit(2); }
+
+function getFfmpegEncoder(wantGpu) {
+  const bins = [process.env.FFMPEG_BIN, '/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg', 'ffmpeg'].filter(Boolean);
+  if (wantGpu) {
+    for (const b of bins) {
+      try {
+        const out = execFileSync(b, ['-encoders'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 3000 });
+        if (out.includes('h264_nvenc')) {
+          return { bin: b, args: ['-c:v', 'h264_nvenc', '-preset', 'p4', '-tune', 'hq', '-cq', '18', '-pix_fmt', 'yuv420p'], name: 'NVIDIA NVENC (GPU)' };
+        }
+        if (out.includes('h264_videotoolbox')) {
+          return { bin: b, args: ['-c:v', 'h264_videotoolbox', '-q:v', '65', '-pix_fmt', 'yuv420p'], name: 'Apple VideoToolbox (GPU)' };
+        }
+        if (out.includes('h264_vaapi')) {
+          return { bin: b, args: ['-c:v', 'h264_vaapi', '-qp', '20', '-pix_fmt', 'vaapi'], name: 'Linux VAAPI (GPU)' };
+        }
+      } catch (_) {}
+    }
+  }
+  let chosenBin = 'ffmpeg';
+  for (const b of bins) {
+    try {
+      execFileSync(b, ['-version'], { stdio: 'ignore', timeout: 2000 });
+      chosenBin = b;
+      break;
+    } catch (_) {}
+  }
+  return { bin: chosenBin, args: ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '15', '-pix_fmt', 'yuv420p'], name: 'CPU (libx264)' };
+}
+
+const wantGpu = args.includes('--gpu') || process.env.LEMO_GPU === '1' || (process.env.LEMO_GPU !== '0' && !args.includes('--cpu'));
+const enc = getFfmpegEncoder(wantGpu);
+console.log(`[render] Aceleração: ${enc.name} | Binário FFmpeg: ${enc.bin}`);
 const out = path.resolve(opt('--out', path.join(dir, 'out', 'video.mp4')));
 const outDir = path.dirname(out), base = path.basename(out, path.extname(out));
 fs.mkdirSync(outDir, { recursive: true });
@@ -56,8 +89,8 @@ try { await Promise.all([...Array(WK)].map(async (_, w) => {
   const a = w * per, b = Math.min(TOTAL, a + per); if (a >= b) return;
   const { browser, page } = await openDemo(dir, { w: W, h: H, q: Q });
   // cwd set to the segment directory with relative filenames: that way ffmpeg won't read characters such as # ? in the path as protocol syntax
-  const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-',
-    '-c:v', 'libx264', '-preset', 'medium', '-crf', '14', '-pix_fmt', 'yuv420p', `seg_${w}.mp4`], { cwd: segDir, stdio: ['pipe', 'inherit', 'inherit'] });
+  const ff = spawn(enc.bin, ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-',
+    ...enc.args, `seg_${w}.mp4`], { cwd: segDir, stdio: ['pipe', 'inherit', 'inherit'] });
   procs.add(ff); ff.on('close', () => procs.delete(ff));
   let dead = null;   // ffmpeg exited early (missing encoder, disk full…): its own error is already on stderr; here we just note it and stop feeding frames
   let done; const closed = new Promise(r => { done = r; }); ff.on('close', code => done(code));
@@ -65,7 +98,7 @@ try { await Promise.all([...Array(WK)].map(async (_, w) => {
   ff.stdin.on('error', () => { dead ??= 'ffmpeg closed its input early'; });
   for (let f = a; f < b && !dead && !abort; f++) {
     await page.evaluate(t => window.render(t), f / FPS);
-    const buf = await page.screenshot({ type: 'jpeg', quality: 95 });
+    const buf = await page.screenshot({ type: 'jpeg', quality: 95, timeout: 120000 });
     if (dead) break;
     if (!ff.stdin.write(buf)) await Promise.race([new Promise(r => ff.stdin.once('drain', r)), closed]);
     if ((f - a) % 60 === 0) console.log(`w${w} ${f - a}/${b - a}  ${((Date.now() - t0) / 1000).toFixed(0)}s`);
@@ -79,7 +112,7 @@ try { await Promise.all([...Array(WK)].map(async (_, w) => {
 if (abort) fail(abort);
 const list = path.join(segDir, 'segs.txt');
 fs.writeFileSync(list, [...Array(WK)].map((_, w) => `file 'seg_${w}.mp4'`).filter((_, w) => w * per < TOTAL).join('\n'));
-try { execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', 'segs.txt', '-c', 'copy', 'merged.mp4'], { cwd: segDir, stdio: ['ignore', 'inherit', 'inherit'] }); }
+try { execFileSync(enc.bin, ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', 'segs.txt', '-c', 'copy', 'merged.mp4'], { cwd: segDir, stdio: ['ignore', 'inherit', 'inherit'] }); }
 catch { fail('ffmpeg could not join the segments (its message is above)'); }
 fs.renameSync(path.join(segDir, 'merged.mp4'), out);   // any characters in the final filename are fine: it doesn't go through ffmpeg
 cleanup(); release();
