@@ -49,6 +49,30 @@ if espeak_dir and len(espeak_dir.encode('utf-8')) >= ESPEAK_LIMIT:
              f"    {espeak_dir}\n"
              f"  Move the library to a shorter path (e.g. LEMO_OPUSCAR_HOME=~/lemo-opuscar, or a shorter folder for the clone) and run\n"
              f"  `sh plugin/skills/lemo-opuscar/scripts/setup.sh deps` there (a moved .venv does not work). No need to move anything for tts_zh.py.")
+# espeak-ng finds its data through the ESPEAK_DATA_PATH environment variable, not through the path phonemizer hands to
+# espeak_Initialize: with espeakng-loader 0.2.4 that argument is ignored, espeak falls back to the directory it was built in
+# and exits the process from inside the DLL (no traceback, exit code 1); when the variable happens to be set it survives with
+# no voices instead, and every language comes back "not supported by the espeak backend". So the variable has to carry the
+# path and phonemizer has to pass none: kokoro-onnx >=0.6.0 passes get_data_path() to EspeakWrapper.set_data_path (phonemizer
+# >=3.4.0, where that method first appears), and phonemizer documents None there as "use the default".
+if espeak_dir and os.path.basename(espeak_dir) == 'espeak-ng-data':
+    espeak_root = os.path.dirname(espeak_dir)       # espeak appends espeak-ng-data to what it is given
+    if not espeak_root.isascii() and os.name == 'nt':
+        # espeak opens the file by bytes, so a path like C:\Users\Usuário arrives as mojibake ("Illegal byte sequence").
+        # The 8.3 short name of the same folder is ASCII, when the volume still makes those.
+        import ctypes
+        buf = ctypes.create_unicode_buffer(32768)
+        if ctypes.windll.kernel32.GetShortPathNameW(espeak_root, buf, len(buf)):
+            espeak_root = buf.value
+    if not espeak_root.isascii():
+        sys.exit(f"tts.py: the offline voice engine (espeak-ng) reads the path of its data as bytes, and cannot open it\n"
+                 f"  under a folder whose name has a non-ASCII character:\n"
+                 f"    {espeak_root}\n"
+                 f"  Put the library somewhere whose whole path is plain ASCII (e.g. LEMO_OPUSCAR_HOME=/c/lemo-opuscar) and run\n"
+                 f"  `sh plugin/skills/lemo-opuscar/scripts/setup.sh deps voice` there (a moved .venv does not work).\n"
+                 f"  No need to move anything for tts_zh.py.")
+    os.environ.setdefault('ESPEAK_DATA_PATH', espeak_root)
+    espeakng_loader.get_data_path = lambda: None
 try: from kokoro_onnx import Kokoro
 except ImportError: sys.exit('tts.py: kokoro-onnx is missing: install the voice tier: sh plugin/skills/lemo-opuscar/scripts/setup.sh deps voice')
 k = Kokoro(model, voices)
