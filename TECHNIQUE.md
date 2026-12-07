@@ -141,6 +141,7 @@ Write an original score from the cue map, in the instruments of the style's soun
 - A 2.5D rig (torso, head, limbs solved per frame) is enough for pantomime.
 - Order the shoulder rotation as abduction, then flexion; the reverse order crosses raised arms into an X.
 - Let the shoulder girdle rise and move forward as the arm lifts, and don't outline the part of the arm that overlaps the torso: that line is what makes a joint look like a puppet seam.
+- A character that is **a single full-body picture** (a 3D render, a painting) can still walk: `core/walk/legwalk.js` lifts the left leg with a bent knee and puts the foot one step ahead, then the right ([`core/walk/WALK.md`](core/walk/WALK.md)). Use it with `LegWalk.walk(phase, N)` and move the figure by `w.p` so the planted foot stays still.
 
 ## 11. Assets, credits and fonts
 
