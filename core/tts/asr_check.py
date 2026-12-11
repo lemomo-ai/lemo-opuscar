@@ -60,13 +60,17 @@ def _is_formatted_number(raw):
 
 def norm_en(s):
     """Word list for English comparison: lowercase, punctuation removed; integers 0–999 (whisper often writes forty as 40) replaced by their reading; the "and" in "hundred and" isn't counted.
-    Kept as is (punctuation removed only, not converted to a reading): larger numbers, years, ordinals (3rd), and numbers with punctuation (decimals 3.5, times 1:30, thousands separators 1,000, percentages 40%) —
-    otherwise 3.5 would become 35 and be confused with "thirty five". For their reading, write the expected transcription in the asr field of lines.json."""
+    Keep the punctuation that gives a number its meaning (3.50 and 3:50 are different).
+    Larger numbers, years, ordinals (3rd) and formatted numbers are not converted to readings.
+    For their reading, write the expected transcription in the asr field of lines.json."""
     out = []
     for raw in s.lower().replace("'", '').replace('-', ' ').split():
         w = re.sub(r"[^a-z0-9]", '', raw)
         if not w: continue
-        if re.fullmatch(r'0|[1-9]\d{0,2}', w) and not _is_formatted_number(raw): out += num_words(int(w))
+        if _is_formatted_number(raw):
+            token = ''.join(re.findall(r'[a-z0-9%]|(?<=\d)[.,:/](?=\d)', raw))
+            out.append(re.sub(r'(?<=\d),(?=\d{3}(?:\D|$))', '', token))
+        elif re.fullmatch(r'0|[1-9]\d{0,2}', w): out += num_words(int(w))
         elif w == 'and' and out and out[-1] == 'hundred': pass
         else: out.append(w)
     return out
