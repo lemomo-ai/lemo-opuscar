@@ -9,7 +9,9 @@ import { openDemo, closeServer, requireDemo, takeSize, GL_LOST_HELP, glLost } fr
 const args = process.argv.slice(2), { w: W, h: H } = takeSize(args), opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const dir = args[0]; requireDemo(dir);
 const FPS = +opt('--fps', 24), WK = +opt('--workers', 3), Q = opt('--q', '');
-if (!(FPS > 0) || !Number.isInteger(WK) || WK < 1) { console.error('bad --fps / --workers: fps must be > 0, workers an integer ≥ 1'); process.exit(2); }
+if (!Number.isFinite(FPS) || FPS <= 0 || !Number.isInteger(WK) || WK < 1) {
+  console.error('bad --fps / --workers: fps must be finite and > 0, workers an integer ≥ 1'); process.exit(2);
+}
 const out = path.resolve(opt('--out', path.join(dir, 'out', 'video.mp4')));
 const outDir = path.dirname(out), base = path.basename(out, path.extname(out));
 fs.mkdirSync(outDir, { recursive: true });
@@ -48,8 +50,10 @@ const fail = msg => { console.error(msg); cleanup(); process.exit(1); };
 const release = process.env.RENDER_SLOTS ? await (await import('./slot.mjs')).acquire() : () => {};   // with RENDER_SLOT_HELD=1 (an outer process already holds a slot), pass straight through
 segDir = fs.mkdtempSync(path.join(outDir, `.${base}_segs-`)); fs.writeFileSync(path.join(segDir, 'pid'), String(process.pid));
 const probe = await openDemo(dir, { w: W, h: H, q: Q }); const DUR = await probe.page.evaluate(() => window.DUR); await probe.browser.close();
-if (!(DUR > 0)) fail(`window.DUR must be a positive number of seconds (got ${DUR})`);
-const TOTAL = Math.round(DUR * FPS), per = Math.ceil(TOTAL / WK), t0 = Date.now();
+if (!Number.isFinite(DUR) || DUR <= 0) fail(`window.DUR must be a finite positive number of seconds (got ${DUR})`);
+const frames = Math.round(DUR * FPS);
+if (!Number.isSafeInteger(frames)) fail(`window.DUR and --fps give too many frames to render (${DUR} × ${FPS})`);
+const TOTAL = Math.max(1, frames), per = Math.ceil(TOTAL / WK), t0 = Date.now();
 let abort = null;   // a worker found the WebGL context lost: every worker stops feeding and lets its ffmpeg finish (on Windows a killed
                     // ffmpeg keeps its segment busy for a while), then the render fails with nothing left behind
 try { await Promise.all([...Array(WK)].map(async (_, w) => {
