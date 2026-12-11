@@ -756,7 +756,11 @@ def hit(inst, name_or_index=None, vel=.8, dur=None):
     z = I.pick(m, vel, var)
     y = _shifted(z, 0).copy()
     if dur is not None and len(y) > dur * SR:
-        y = y[:int(dur * SR) + 1440]; y[-1440:] *= np.linspace(1, 0, 1440, dtype=np.float32)
+        fade = int(.03 * SR)
+        y = y[:int(dur * SR) + fade]
+        fade = min(fade, len(y))
+        if fade:
+            y[-fade:] *= np.linspace(1, 0, fade, dtype=np.float32)
     single = len({w['vel'] for w in I.zones if w.get('var') == z.get('var')}) < 2
     g = (I.vgain[z.get('var')] if I.kind == 'hit' else I.gain) * 10 ** (z.get('db', 0) / 20) * ((vel / .8) ** 1.3 if single else float(np.clip((vel / z['vp']) ** .7, .4, 1.8)))
     return y * np.float32(g)
