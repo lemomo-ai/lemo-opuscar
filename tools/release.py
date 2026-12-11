@@ -8,7 +8,7 @@
                                 the style format (style.json, STYLE.md, DEMO.md, no sign-off in STYLE.md). Slugs limit
                                 the per-style checks to those styles: the gate for a new style is `check --strict <slug>`.
   python3 tools/release.py pack      build the asset packs in .release/ and write tools/assets.json (their size and sha256)
-  python3 tools/release.py upload    upload what the releases lack: packs whose sha256 differs, films and web cuts whose size differs
+  python3 tools/release.py upload    upload missing or changed packs, films and web cuts
   python3 tools/release.py verify    list what upload would do; exit 1 if anything is missing or different. Changes nothing
 
 Needs the GitHub CLI (`gh auth login`) for upload and verify. Usually run through tools/publish.sh.
@@ -363,8 +363,7 @@ def remote(tag):
 
 
 def plan():
-    """[(tag, local path, why)] of everything the releases lack. Packs are compared by sha256 (a changed tar is often the
-    same size), films and web cuts by size."""
+    """[(tag, local path, why)] of everything missing or changed. Use published digests when available."""
     if not shutil.which('gh'): sys.exit('✗ the GitHub CLI (gh) is needed: https://cli.github.com, then gh auth login')
     rel = {t: remote(t) for t in ('assets', 'films', 'web')}
     todo = []
@@ -376,7 +375,9 @@ def plan():
         for tag, path in (('films', film), ('web', os.path.join(OUT, 'web', slug + '.mp4'))):
             if not os.path.isfile(path): todo.append((tag, None, f'{slug}.mp4: no local file (sh tools/web_cuts.sh)')); continue
             have = rel[tag].get(slug + '.mp4')
-            if not have or have[0] != os.path.getsize(path): todo.append((tag, path, 'missing' if not have else 'size differs'))
+            if not have: todo.append((tag, path, 'missing'))
+            elif have[0] != os.path.getsize(path): todo.append((tag, path, 'size differs'))
+            elif have[1] and have[1] != sha(path): todo.append((tag, path, 'content differs'))
     for p in load('tools/assets.json', {}).get('packs', {}).values():
         have, path = rel['assets'].get(p['file']), os.path.join(OUT, p['file'])
         if have and (have[1] == p['sha256'] if have[1] else have[0] == p['size']): continue
