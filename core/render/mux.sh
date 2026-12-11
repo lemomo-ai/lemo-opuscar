@@ -114,7 +114,8 @@ fi
 # the temporary file keeps the output's extension, since ffmpeg picks the container from it
 B=${O##*/}; case "$B" in *.*) EXT=${B##*.} ;; *) EXT=mp4 ;; esac
 TMP="$O.$$.part.$EXT"
-trap 'rm -f "$TMP"' EXIT
+RETRY="$O.$$.retry.$EXT"
+trap 'rm -f "$TMP" "$RETRY"' EXIT
 trap 'exit 130' INT; trap 'exit 143' TERM
 # shellcheck disable=SC2086  (CARGS must split on spaces into several arguments; empty by default)
 ffmpeg -y -loglevel error -i "$V" -i "$A" \
@@ -122,9 +123,7 @@ ffmpeg -y -loglevel error -i "$V" -i "$A" \
   -map "[v]" -map "[a]" -c:v libx264 -preset slow -crf 19 -r "$FPS" $CARGS -c:a aac -b:a 256k -movflags +faststart -shortest "$TMP" \
   || die "ffmpeg failed while writing '$O' (its message is above)"
 [ -s "$TMP" ] || die "no output was written to '$O'"
-mv -f "$TMP" "$O" || die "could not move the finished film to '$O'"
-echo "$O"
-measure() { ffmpeg -hide_banner -nostats -i "$O" -vn -af ebur128=peak=true -f null - 2>&1 | grep -E "^\s+(I|LRA|Peak):" | head -3; }
+measure() { ffmpeg -hide_banner -nostats -i "$TMP" -vn -af ebur128=peak=true -f null - 2>&1 | grep -E "^\s+(I|LRA|Peak):" | head -3; }
 R=$(measure); N=0
 while [ "$NORM" = 1 ] && [ $N -lt 3 ]; do
   OP=$(echo "$R" | awk '$1 == "Peak:" { print $2 }')
@@ -132,12 +131,14 @@ while [ "$NORM" = 1 ] && [ $N -lt 3 ]; do
   awk -v p="$OP" 'BEGIN { exit !(p + 0 > -1) }' || break
   CEIL=$(awk -v c="$CEIL" -v p="$OP" 'BEGIN { printf "%.2f", c - (p + 1.3) }'); N=$((N + 1))
   echo "mux.sh: note: true peak $OP dB after encoding; encoding the audio again with the limiter at $CEIL dBFS (picture copied)" >&2
-  ffmpeg -y -loglevel error -i "$O" -i "$A" -filter_complex "[1:a]$LN$(lim $CEIL),aresample=48000$PAD[a]" \
-    -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 256k -movflags +faststart -shortest "$TMP" \
+  ffmpeg -y -loglevel error -i "$TMP" -i "$A" -filter_complex "[1:a]$LN$(lim $CEIL),aresample=48000$PAD[a]" \
+    -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 256k -movflags +faststart -shortest "$RETRY" \
     || die "ffmpeg failed while encoding the audio of '$O' again (its message is above)"
-  [ -s "$TMP" ] && mv -f "$TMP" "$O" || die "could not replace '$O' with the re-encoded film"
+  [ -s "$RETRY" ] && mv -f "$RETRY" "$TMP" || die "could not stage the re-encoded film for '$O'"
   R=$(measure)
 done
+mv -f "$TMP" "$O" || die "could not move the finished film to '$O'"
+echo "$O"
 echo "$R"
 if [ "$NORM" = 1 ]; then
   OI=$(echo "$R" | awk '$1 == "I:" { print $2 }'); OP=$(echo "$R" | awk '$1 == "Peak:" { print $2 }')
