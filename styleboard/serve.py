@@ -23,13 +23,23 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             return io.BytesIO(body)
         if not rng or not os.path.isfile(path): return super().send_head()
-        m = re.match(r'bytes=(\d*)-(\d*)$', rng.strip())
+        m = re.fullmatch(r'bytes=([0-9]*)-([0-9]*)', rng.strip())
+        if not m or not any(m.groups()): return super().send_head()
+        a, b = m.groups()
+        first, last = (int(a) if a else None), (int(b) if b else None)
+        if first is not None and last is not None and last < first:
+            return super().send_head()
         size = os.path.getsize(path)
-        if not m: return super().send_head()
-        a, b = m.group(1), m.group(2)
-        start, end = (int(a), int(b) if b else size - 1) if a else (max(0, size - int(b)), size - 1)
-        if start >= size: self.send_error(416); return None
-        end = min(end, size - 1)
+        if first is None:
+            start, end = max(0, size - last), size - 1
+        else:
+            start, end = first, min(last, size - 1) if last is not None else size - 1
+        if start >= size:
+            self.send_response(416)
+            self.send_header('Content-Range', f'bytes */{size}')
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+            return None
         f = open(path, 'rb'); f.seek(start)
         self.send_response(206)
         self.send_header('Content-Type', self.guess_type(path))
