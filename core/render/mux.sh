@@ -96,11 +96,11 @@ fi
 CEIL=-1.6
 lim() { [ "$NORM" = 1 ] || return 0; echo ",aresample=192000,alimiter=limit=$(awk -v d="$1" 'BEGIN { printf "%.4f", 10 ^ (d / 20) }'):attack=10:release=200:level=disabled:latency=1"; }
 
-# pad with silence if the audio is shorter than the picture
+# Let the encoded picture end the output even when the audio is only a fraction of a frame shorter.
+# Input durations can differ from the final timeline after the fps filter and AAC encoding.
 dur() { ffprobe -v error -show_entries format=duration -of csv=p=0 "$1" 2>/dev/null | head -1; }
-VD=$(dur "$V"); AD=$(dur "$A"); PAD=""
+VD=$(dur "$V"); AD=$(dur "$A"); PAD=",apad"
 if awk -v a="$AD" -v v="$VD" 'BEGIN { exit !(a + 0 > 0 && v + 0 > 0 && a + 0 < v - 0.02) }'; then
-  PAD=",apad=whole_dur=$VD"
   echo "mux.sh: note: the audio ($AD s) is shorter than the video ($VD s); padding it with silence" >&2
 fi
 
