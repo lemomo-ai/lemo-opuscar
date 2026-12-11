@@ -354,7 +354,7 @@ def make_all(data, book_times, book, force=False, only=None):
 
 def cards(data, force=False):
     """the home page's cards: thumb/<slug>-480|960.webp from the poster, clip/<slug>.mp4 (4 s, 640 px, silent) from 2 s before the style's
-    frame_sec; remade when the poster or the film changes (thumb/cards.json keeps their fingerprints)"""
+    frame_sec; remade when the poster, film or clip start changes (cached in thumb/cards.json)"""
     th, cl = os.path.join(MEDIA, 'thumb'), os.path.join(MEDIA, 'clip')
     os.makedirs(th, exist_ok=True); os.makedirs(cl, exist_ok=True)
     rec_p = os.path.join(th, 'cards.json')
@@ -369,13 +369,15 @@ def cards(data, force=False):
             for w in (480, 960): im.resize((w, w * 9 // 16), LZ).save(os.path.join(th, f'{slug}-{w}.webp'), 'WEBP', quality=78, method=5)
             r['poster'] = fp; made += 1
         ff = fingerprint(film)
-        if force or r.get('film') != ff or not os.path.exists(os.path.join(cl, slug + '.mp4')):
-            sj = json.load(open(os.path.join(ROOT, 'styles', slug, 'style.json'), encoding='utf-8'))
-            at = max(0.0, float(sj.get('frame_sec') if sj.get('frame_sec') is not None else s['dur'] * .4) - 2.0)
-            run('ffmpeg', '-y', '-v', 'error', '-ss', f'{at:.2f}', '-i', film, '-t', '4', '-an', '-vf', 'scale=640:-2:flags=lanczos,fps=24',
+        with open(os.path.join(ROOT, 'styles', slug, 'style.json'), encoding='utf-8') as f:
+            frame = json.load(f).get('frame_sec')
+        at = max(0.0, float(frame if frame is not None else s['dur'] * .4) - 2.0)
+        clip_start = f'{at:.2f}'
+        if force or r.get('film') != ff or r.get('clip_start') != clip_start or not os.path.exists(os.path.join(cl, slug + '.mp4')):
+            run('ffmpeg', '-y', '-v', 'error', '-ss', clip_start, '-i', film, '-t', '4', '-an', '-vf', 'scale=640:-2:flags=lanczos,fps=24',
                 '-c:v', 'libx264', '-preset', 'slow', '-crf', '27', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
                 os.path.join(cl, slug + '.mp4'))
-            r['film'] = ff; made += 1
+            r['film'] = ff; r['clip_start'] = clip_start; made += 1
         return slug, r, made
     n = 0
     with ThreadPoolExecutor(6) as ex:
