@@ -263,6 +263,16 @@ def check():
 def sync(into):
     if not os.path.isdir(os.path.join(into, '.git')) and not os.path.isfile(os.path.join(into, '.git')):
         die(f'{into} is not a git worktree (git worktree add <dir> directory)')
+    branch = subprocess.run(['git', 'symbolic-ref', '-q', 'HEAD'], cwd=into, capture_output=True, text=True)
+    if branch.returncode or branch.stdout.strip() != 'refs/heads/directory':
+        die(f'{into} must have the directory branch checked out')
+    common_dirs = [
+        os.path.realpath(os.path.join(path, subprocess.check_output(
+            ['git', 'rev-parse', '--git-common-dir'], cwd=path, text=True).strip()))
+        for path in (ROOT, into)
+    ]
+    if common_dirs[0] != common_dirs[1]:
+        die(f'{into} must be a directory worktree of this repository')
     for name in os.listdir(into):
         if name == '.git': continue
         p = os.path.join(into, name)
