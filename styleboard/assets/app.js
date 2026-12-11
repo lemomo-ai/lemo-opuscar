@@ -308,15 +308,17 @@
   const pageOf = slug => R + (ZH ? 'zh/' : '') + 'styles/' + slug + '/';
   const snapshot = () => ({ plate: $('main > .plate'), sheet: $('main > .sheet'), title: d.title, from: FROM,
     desc: ($('meta[name="description"]') || {}).content, twin: lang.getAttribute('href') });
-  let onSwap = y => scrollTo(0, y);
+  let onSwap = y => scrollTo(0, y), swapId = 0;
   async function swapTo(slug, o = {}) {
     if (!RUNON) return;
+    const request = ++swapId;  // only the newest navigation may replace the current film
     if (slug === SLUG) { leave(0); return; }
     let next = kept.get(slug);
     if (!next) {
       let doc;
       try { doc = new DOMParser().parseFromString(await fetch(pageOf(slug)).then(r => { if (!r.ok) throw r.status; return r.text(); }), 'text/html'); }
-      catch (e) { location.href = pageOf(slug); return; }
+      catch (e) { if (request === swapId) location.href = pageOf(slug); return; }
+      if (request !== swapId) return;
       const row = IDX.rows.find(r => r[0] === slug);
       next = { plate: d.adoptNode(doc.querySelector('main > .plate')), sheet: d.adoptNode(doc.querySelector('main > .sheet')), title: doc.title,
                desc: (doc.querySelector('meta[name="description"]') || {}).content, twin: doc.querySelector('.top .lang').getAttribute('href'), from: row ? row[2] : FROM };
@@ -348,7 +350,10 @@
       const a = e.target.closest('a.card'); if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault(); swapTo(a.dataset.slug, { push: true });
     });
-    addEventListener('popstate', e => { if (e.state && e.state.slug && e.state.slug !== SLUG) swapTo(e.state.slug, { pop: true, y: e.state.y || 0 }); });
+    addEventListener('popstate', e => {
+      if (e.state && e.state.slug && e.state.slug !== SLUG) swapTo(e.state.slug, { pop: true, y: e.state.y || 0 });
+      else swapId++;  // history moved without needing a film swap
+    });
     if (!FILM) {   // phones: the bench's ruler waits until the bench is on screen
       const first = () => STOPS.find(s => !s.hidden && s.classList.contains('station'));
       const sheetOn = () => { const f = first(); H.classList.toggle('in-sheet', !!f && f.getBoundingClientRect().top > innerHeight * .5); };
