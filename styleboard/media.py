@@ -34,6 +34,7 @@ MEDIA = C.MEDIA                                                         # where 
 VERSION = 5                                                             # bump to remake everything
 STILLS_V = 2                                                            # bump to re-pick and re-cut only the stills
 SPRITE_BUDGET = 150_000
+STILL_WIDTHS = (640, 960, 1280)
 STILL_AT = (.15, .37, .59, .81)                                         # the old site's stills, as fractions of the film
 LZ = Image.Resampling.LANCZOS if Image else None
 
@@ -229,7 +230,7 @@ def cut_stills(j, m, dur, d):
     old = os.path.join(MEDIA, 'legacy', 'stills'); os.makedirs(old, exist_ok=True)
     for i, t in enumerate(times):
         x = grab(j['src'], t, 1280)
-        for w in (640, 960, 1280):
+        for w in STILL_WIDTHS:
             (x if x.width == w else x.resize((w, round(w * x.height / x.width)), LZ)).save(os.path.join(d, f'still-{i}-{w}.webp'), 'WEBP', quality=82, method=5)
         x.resize((640, round(640 * x.height / x.width)), LZ).save(os.path.join(old, f'{j["id"]}-{i}.jpg'), 'JPEG', quality=80, progressive=True, optimize=True)
 
@@ -242,8 +243,16 @@ def make(j, force=False):
     sig = signature(j)
     if not force and os.path.exists(meta_p):
         m = json.load(open(meta_p))
-        if m.get('sig') == sig and os.path.exists(os.path.join(d, 'sprite.webp')):
-            if not j['stills'] or (m.get('stills_v') == STILLS_V and all(os.path.exists(os.path.join(MEDIA, 'legacy', 'stills', f'{fid}-{i}.jpg')) for i in range(4))):
+        posters = m.get('posters', [])
+        if m.get('sig') == sig and os.path.isfile(os.path.join(d, 'sprite.webp')) and posters and all(
+                os.path.isfile(os.path.join(d, f'poster-{w}.{ext}')) for w in posters for ext in ('webp', 'avif')):
+            if not j['stills']:
+                return m, False
+            if m.get('stills_v') == STILLS_V and all(
+                os.path.isfile(os.path.join(MEDIA, 'legacy', 'stills', f'{fid}-{i}.jpg'))
+                and all(os.path.isfile(os.path.join(d, f'still-{i}-{w}.webp')) for w in STILL_WIDTHS)
+                for i in range(len(STILL_AT))
+            ):
                 return m, False
             m['notes'] = [n for n in m.get('notes', []) if not n.startswith('still')]
             cut_stills(j, m, probe(j['src'])['dur'], d)
@@ -309,7 +318,7 @@ def o98_frames(book):
         nn = f'{int(f["no"]):02d}'
         src = os.path.join(HERE, 'img', 'opuscar98', nn + '.jpg')
         fp = fingerprint(src, whole=True)
-        if done.get(nn) == fp and os.path.exists(os.path.join(d, nn + '-480.webp')): continue
+        if done.get(nn) == fp and all(os.path.isfile(os.path.join(d, f'{nn}-{w}.webp')) for w in (480, 960)): continue
         im = Image.open(src).convert('RGB')
         im.save(os.path.join(d, nn + '-960.webp'), 'WEBP', quality=80, method=5)
         im.resize((480, round(480 * im.height / im.width)), LZ).save(os.path.join(d, nn + '-480.webp'), 'WEBP', quality=80, method=5)
@@ -364,7 +373,7 @@ def cards(data, force=False):
         poster, film = os.path.join(ROOT, 'styles', slug, 'poster.jpg'), os.path.join(WEB, slug + '.mp4')
         r = rec.get(slug, {})
         fp = fingerprint(poster, whole=True)
-        if force or r.get('poster') != fp or not os.path.exists(os.path.join(th, f'{slug}-960.webp')):
+        if force or r.get('poster') != fp or not all(os.path.isfile(os.path.join(th, f'{slug}-{w}.webp')) for w in (480, 960)):
             im = Image.open(poster).convert('RGB')
             for w in (480, 960): im.resize((w, w * 9 // 16), LZ).save(os.path.join(th, f'{slug}-{w}.webp'), 'WEBP', quality=78, method=5)
             r['poster'] = fp; made += 1
