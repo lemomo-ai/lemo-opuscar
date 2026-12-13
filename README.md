@@ -43,6 +43,8 @@ Name the style in English or Chinese, or by its folder; the [style index](styles
 
 > Make a 40-second **LiDAR Survey** film about the old quarry in the hills behind our town, from public laser-scan data.
 
+> Make a 50-second film in the **Ukiyo-e** style about the ferry to my grandmother's island, one season in each shot.
+
 ### Install
 
 **The skill (recommended).** In your terminal:
