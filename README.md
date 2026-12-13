@@ -39,7 +39,7 @@ Make a film in the Neon Tubes style about the coffee farm my family runs.
 
 Name the style in English or Chinese, or by its folder; the [style index](styles/README.md) lists them all. Add a length, a narrator, your own photos or music if you like:
 
-> Make a 45-second film in the **watercolor** style about the coffee farm my family runs. Warm female narrator.
+> Make a 60-second film in the **Watercolor Brush** style about the wildflowers along the trail up our local hill, from the valley floor to the summit. Calm, curious narrator.
 
 > Make a 40-second **LiDAR Survey** film about the old quarry in the hills behind our town, from public laser-scan data.
 
