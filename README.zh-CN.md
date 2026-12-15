@@ -17,7 +17,7 @@
 > [!IMPORTANT]
 > **这一版经 Claude Fable 5.2 审计和改进。**
 >
-> **本插件为 Claude 专用。** Claude Fable、Opus、Sonnet 都能用，推理强度（effort）建议选 **high**（在 Claude Code 里输入 `/effort high`）。其他模型适配度不高，请谨慎使用。
+> **任何编程 agent 都能用。** 这个 skill 只是一个 `SKILL.md` 加一个 shell 脚本，只要 agent 支持 [Agent Skills](https://agentskills.io/specification) 就能跑（Pi、Claude Code、Codex、Cursor、Gemini CLI 等）。风格是在 Claude 上调出来的：Fable、Opus、Sonnet 都能用，推理强度（effort）建议选 **high**（在 Claude Code 里输入 `/effort high`）。其他模型适配度不高，请谨慎使用。
 
 ## 🆕 最新
 
@@ -43,32 +43,41 @@
 
 ### 安装
 
-**装成 skill（推荐）。** 在终端里：
+**装成 skill（推荐），任何 agent。** 在终端里：
+
+```sh
+npx skills add lemomo-ai/lemo-opuscar@lemo-opuscar
+```
+
+它会给机器上检测到的 agent 装好（加 `-g` 装成全局、任何目录都能用；加 `-a <agent>` 指定某一个）。之后在任何目录都能用。第一次使用时，它会把指南、工具和风格提示词下载到 `~/lemo-opuscar`，所有片子共用这一份；每支片子的工程，从源码到成片，都放在你发起时所在的文件夹里。
+
+没有 Node？把 [`plugin/skills/lemo-opuscar/`](plugin/skills/lemo-opuscar/) 复制到你的 agent 的 skills 目录：Pi 和很多 agent 读 `~/.agents/skills/`，Claude Code 读 `~/.claude/skills/`，单个项目可以用 `.agents/skills/` 或 `.claude/skills/`。
+
+**Claude Code 插件。**
 
 ```sh
 claude plugin marketplace add lemomo-ai/lemo-opuscar
 claude plugin install lemo-opuscar@lemolab
 ```
 
-之后在任何目录都能用。第一次使用时，它会把指南、工具和风格提示词下载到 `~/lemo-opuscar`，所有片子共用这一份；每支片子的工程，从源码到成片，都放在你发起时所在的文件夹里。其他 agent 可以把 [`plugin/skills/lemo-opuscar/`](plugin/skills/lemo-opuscar/) 复制到它们的 skills 目录。
-
-**或者 clone 仓库。** 片子做到仓库里的 `films/<名字>/`。
+**或者 clone 仓库。** 片子做到仓库里的 `films/<名字>/`；任何会读 `AGENTS.md` 的 agent 都能照着做。
 
 ```sh
 git clone https://github.com/lemomo-ai/lemo-opuscar.git
 cd lemo-opuscar
-claude
 ```
+
+然后在里面启动你的 agent（`pi`、`claude`、`codex` 等）。
 
 ### 更新和卸载
 
-更新，然后重启 Claude Code（`~/lemo-opuscar` 里的库会在下一次做片时自动更新）：
+更新 skill，然后重启 agent（`~/lemo-opuscar` 里的库会在下一次做片时自动更新）：
 
 ```sh
-claude plugin marketplace update lemolab && claude plugin update lemo-opuscar@lemolab
+npx skills update lemo-opuscar
 ```
 
-想让它自动更新：在 Claude Code 里输入 `/plugin`，进 **Marketplaces**，选 **lemolab**，点 **Enable auto-update**（lemolab 这类第三方 marketplace 默认不自动更新，要自己打开）。
+用 Claude Code 插件的：`claude plugin marketplace update lemolab && claude plugin update lemo-opuscar@lemolab`。想让它自动更新：在 Claude Code 里输入 `/plugin`，进 **Marketplaces**，选 **lemolab**，点 **Enable auto-update**（lemolab 这类第三方 marketplace 默认不自动更新，要自己打开）。
 
 用 clone 的：`git pull`，然后跑一次 `sh plugin/skills/lemo-opuscar/scripts/setup.sh deps`（只更新有变化的核心包；装过配音或音乐包的，改跑 `… deps voice music`）。
 
@@ -77,14 +86,14 @@ claude plugin marketplace update lemolab && claude plugin update lemo-opuscar@le
 卸载，然后删除 `~/lemo-opuscar`：
 
 ```sh
-claude plugin uninstall lemo-opuscar@lemolab
+npx skills remove lemo-opuscar   # 插件：claude plugin uninstall lemo-opuscar@lemolab
 ```
 
 你自己的风格存在 `~/lemo-my-styles/`，更新和卸载都不会删；不要了就自己删掉这个文件夹。一直卡住就[提个 issue](https://github.com/lemomo-ai/lemo-opuscar/issues)。
 
 ### 接下来会发生什么
 
-还没想好也没关系：装成 skill 的，输入 `/lemo-opuscar:lemo-opuscar` 直接启动。它先问你用什么语言，再问这次想做什么：用库里的风格做片、[把风格改成你自己的](#改成你自己的风格)，或者用你存过的风格。
+还没想好也没关系：装成 skill 以后，什么都不写直接启动它（Pi 里输入 `/skill:lemo-opuscar`，Claude Code 里输入 `/lemo-opuscar:lemo-opuscar`，其他 agent 直接说要做片）。它先问你用什么语言，再问这次想做什么：用库里的风格做片、[把风格改成你自己的](#改成你自己的风格)，或者用你存过的风格。
 
 它开工前只问你一次：主题里它定不了的事；你有没有自己的**配音、音乐或其他素材**；要不要先看**分镜故事板**（要看的话，它会停一次，给你看用真实风格画出来的关键镜头；不看就直接做完成片）。
 
@@ -120,7 +129,7 @@ claude plugin uninstall lemo-opuscar@lemolab
 
 > 从空白开始，做一个黑板粉笔画的风格，暖一点、慢一点。
 
-改库里的风格，它会列出全部风格和画廊链接，你打字说改哪一个。从空白开始，就用你自己的话描述想要的样子，也可以给一张喜欢的图或一支片；Claude 从库里挑一个最接近的风格当技法底子，说清楚为什么选它，你点头或者换一个。接下来五步：
+改库里的风格，它会列出全部风格和画廊链接，你打字说改哪一个。从空白开始，就用你自己的话描述想要的样子，也可以给一张喜欢的图或一支片；agent 从库里挑一个最接近的风格当技法底子，说清楚为什么选它，你点头或者换一个。接下来五步：
 
 1. **一个问题一个问题定方案。** 拿来做什么（做什么片、发在哪个平台，竖屏就用 1080×1920 或 1080×1440；有没有品牌色、logo、字体或固定角色），想改哪里、往哪个方向改，最后起名字。改库里的风格时，它先把风格分成三组讲给你听：**放心改**（配色、字体、动作快慢、声音、标志镜头）、**一改就变味**（材质和画法、配色的逻辑、镜头语法）、**不能改**（风格的本质，改了就是另一个风格）。每个问题都带几个选项，推荐的排第一，附上理由。说得模糊也行，比如「高级一点」「活泼一点」，它会翻译成具体的改法让你挑。嫌慢就选每题最后的「自由对话」，直接聊；随时说「你定」，剩下的它按推荐填好。改库里风格时一轮最多改五处；全部用代码画，不用生图。
 2. **看汇总，点头。** 每一项改前是什么、改后是什么、代价是什么，你点头了它才写下来。
@@ -128,7 +137,7 @@ claude plugin uninstall lemo-opuscar@lemolab
 4. **一支 15–30 秒的 demo 片。** 每一处改动都在画面里出现，配音乐和音效。它自己检查、修一轮再交给你。
 5. **满意了再固化。** 它问你：固化、再改一轮，还是先不固化。你点头之前，一切都只在这次的项目文件夹里。
 
-固化以后，风格存在 `~/lemo-my-styles/<名字>/`，和库里的风格同一个结构：风格说明、改了什么、demo 片和它的源码，以后做片能接着用这些技法。之后像用库里的风格一样叫它的名字：“用我的**夜浮世绘**风格做一支 30 秒的片子，讲……”；挑风格时，你自己的风格排在最前面。库更新、重装 skill 都不会动它们；底子风格以后更新了，它会提一句，问你要不要把有用的修复同步过来。Claude 照着 [`MY-STYLES.md`](MY-STYLES.md) 一步步做。
+固化以后，风格存在 `~/lemo-my-styles/<名字>/`，和库里的风格同一个结构：风格说明、改了什么、demo 片和它的源码，以后做片能接着用这些技法。之后像用库里的风格一样叫它的名字：“用我的**夜浮世绘**风格做一支 30 秒的片子，讲……”；挑风格时，你自己的风格排在最前面。库更新、重装 skill 都不会动它们；底子风格以后更新了，它会提一句，问你要不要把有用的修复同步过来。agent 照着 [`MY-STYLES.md`](MY-STYLES.md) 一步步做。
 
 ## 风格
 

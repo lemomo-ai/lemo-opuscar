@@ -17,9 +17,10 @@ This repository is a library of film styles. Each style has a `styles/<slug>/STY
 
 ## Start
 
+- **How to ask.** These guides run in any coding agent. When a step says to ask with options, use your agent's own multiple-choice question tool when it has one (`AskUserQuestion` in Claude Code, `ask_user_question` in Pi, and so on); when it has none, ask in plain text as a short numbered list with your recommendation first. One question at a time.
 - **Their own styles first.** If `~/lemo-my-styles/README.md` exists, read it: it lists every style the user has saved, wherever it's kept, and their own styles ([`MY-STYLES.md`](MY-STYLES.md)) count like library styles. When they name a style, look there first, then in the library.
-- **Their language.** Talk to them in the language they write in. When they started the skill without writing anything, your first question is always the language, even when their settings, memory or earlier messages suggest one: the `AskUserQuestion` tool, a question of its own headed "Language 语言" with two options, 中文 and English (the tool adds Other, where they type any other language). Use it from then on, and as the film's default language.
-- **No request yet** (they only started the skill, or said hello): offer the ways in with one question, using the `AskUserQuestion` tool, in their language, with the first as the recommended one:
+- **Their language.** Talk to them in the language they write in. When they started the skill without writing anything, your first question is always the language, even when their settings, memory or earlier messages suggest one: your question tool (see **How to ask**), a question of its own headed "Language 语言" with two options, 中文 and English (the tool adds Other, where they type any other language). Use it from then on, and as the film's default language.
+- **No request yet** (they only started the skill, or said hello): offer the ways in with one question, using your question tool (**How to ask**), in their language, with the first as the recommended one:
   1. a film in a library style (**Finding the style**);
   2. change a library style and keep it as their own ([`MY-STYLES.md`](MY-STYLES.md));
   3. make their own style from a blank page ([`MY-STYLES.md`](MY-STYLES.md));
@@ -44,7 +45,7 @@ If the user hasn't picked a style:
 - If they have their own styles, list those first, under "My styles" (in their language).
 - Show them the full list below in the chat, in the user's language only: English names (and English category names) for someone writing in English, Chinese names for someone writing in Chinese. Don't drop, merge or rename anything.
 - Link the gallery, where every style has its demo film: https://lemomo-ai.github.io/lemo-opuscar/
-- Then ask them to type the name. The list goes in your own message (a command's output isn't shown to them), and the question is plain text, not `AskUserQuestion`: its few options would hide the rest of the list.
+- Then ask them to type the name. The list goes in your own message (a command's output isn't shown to them), and the question is plain text, not your question tool: its few options would hide the rest of the list.
 
 <!-- style-list:start -->
 All 99 styles · 全部风格:

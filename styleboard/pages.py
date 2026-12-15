@@ -392,9 +392,11 @@ class StylePage(Doc):
                 f'  <p class="do"><button class="copy big" type="button" data-say>{ICON["copy"]}<span>{E(self.w("copy_say"))}</span></button><span class="ok" role="status" aria-live="polite"></span></p>\n </div>\n'
                 f' <p class="hint">{E(self.w("say_hint"))}</p>\n'
                 f' <div class="install" id="install">\n  <p class="ih">{E(self.w("make_first"))}</p>\n'
-                f'  <div class="tabs" role="tablist" aria-label="{E(self.w("tabs"))}"><button type="button" role="tab" id="tab-plugin" aria-controls="tp-plugin" aria-selected="true">{E(self.w("tab_plugin"))}</button>'
+                f'  <div class="tabs" role="tablist" aria-label="{E(self.w("tabs"))}"><button type="button" role="tab" id="tab-skill" aria-controls="tp-skill" aria-selected="true">{E(self.w("tab_skill"))}</button>'
+                f'<button type="button" role="tab" id="tab-plugin" aria-controls="tp-plugin" aria-selected="false" tabindex="-1">{E(self.w("tab_plugin"))}</button>'
                 f'<button type="button" role="tab" id="tab-clone" aria-controls="tp-clone" aria-selected="false" tabindex="-1">{E(self.w("tab_clone"))}</button></div>\n'
-                f'  <div class="tp" id="tp-plugin" role="tabpanel" aria-labelledby="tab-plugin">{cmd(G.INSTALL_PLUGIN)}<p>{E(self.w("plugin_p"))}</p></div>\n'
+                f'  <div class="tp" id="tp-skill" role="tabpanel" aria-labelledby="tab-skill">{cmd(G.INSTALL_SKILL)}<p>{E(self.w("skill_p"))}</p></div>\n'
+                f'  <div class="tp" id="tp-plugin" role="tabpanel" aria-labelledby="tab-plugin" hidden>{cmd(G.INSTALL_PLUGIN)}<p>{E(self.w("plugin_p"))}</p></div>\n'
                 f'  <div class="tp" id="tp-clone" role="tabpanel" aria-labelledby="tab-clone" hidden>{cmd(G.INSTALL_CLONE)}<p>{E(self.w("clone_p"))}</p></div>\n'
                 f' </div>\n</section>\n')
 

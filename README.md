@@ -19,7 +19,7 @@
 > [!IMPORTANT]
 > **This release was audited and improved with Claude Fable 5.2.**
 >
-> **Built for Claude.** Claude Fable, Opus and Sonnet all work; set effort to **high** (in Claude Code, type `/effort high`). Other models may not reproduce the styles well, so use them with care.
+> **Works with any coding agent.** The skill is a plain `SKILL.md` plus a shell script, so any agent that reads [Agent Skills](https://agentskills.io/specification) can run it (Pi, Claude Code, Codex, Cursor, Gemini CLI and others). The styles were tuned on Claude: Fable, Opus and Sonnet all work, with reasoning effort set to **high** (in Claude Code, type `/effort high`). Other models may not reproduce the styles well, so use them with care.
 
 ## 🆕 New
 
@@ -45,32 +45,41 @@ Name the style in English or Chinese, or by its folder; the [style index](styles
 
 ### Install
 
-**The skill (recommended).** In your terminal:
+**The skill (recommended), any agent.** In your terminal:
+
+```sh
+npx skills add lemomo-ai/lemo-opuscar@lemo-opuscar
+```
+
+It installs the skill for the agents it finds on your machine (add `-g` to install it for every folder instead of this project, `-a <agent>` to name one). Then use it from any folder. On first use it downloads the guides, tools and style prompts to `~/lemo-opuscar`, shared by all your films; each film's project, from source to finished video, goes in the folder you started from.
+
+No Node? Copy [`plugin/skills/lemo-opuscar/`](plugin/skills/lemo-opuscar/) into your agent's skills folder: Pi and many agents read `~/.agents/skills/`, Claude Code reads `~/.claude/skills/`, and a project can use `.agents/skills/` or `.claude/skills/`.
+
+**Claude Code plugin.**
 
 ```sh
 claude plugin marketplace add lemomo-ai/lemo-opuscar
 claude plugin install lemo-opuscar@lemolab
 ```
 
-Then use it from any folder. On first use it downloads the guides, tools and style prompts to `~/lemo-opuscar`, shared by all your films; each film's project, from source to finished video, goes in the folder you started from. For other agents, copy [`plugin/skills/lemo-opuscar/`](plugin/skills/lemo-opuscar/) into their skills folder.
-
-**Or clone the repo.** Films go into `films/<name>/` inside it.
+**Or clone the repo.** Films go into `films/<name>/` inside it, and any agent that reads `AGENTS.md` picks up the instructions.
 
 ```sh
 git clone https://github.com/lemomo-ai/lemo-opuscar.git
 cd lemo-opuscar
-claude
 ```
+
+Then start your agent there (`pi`, `claude`, `codex`, …).
 
 ### Update or uninstall
 
-Update, then restart Claude Code (the library in `~/lemo-opuscar` updates itself on the next film):
+Update the skill, then restart your agent (the library in `~/lemo-opuscar` updates itself on the next film):
 
 ```sh
-claude plugin marketplace update lemolab && claude plugin update lemo-opuscar@lemolab
+npx skills update lemo-opuscar
 ```
 
-To have it update by itself: in Claude Code, type `/plugin`, open **Marketplaces**, pick **lemolab** and choose **Enable auto-update** (third-party marketplaces such as lemolab don't update automatically until you turn this on).
+With the Claude Code plugin: `claude plugin marketplace update lemolab && claude plugin update lemo-opuscar@lemolab`. To have it update by itself: in Claude Code, type `/plugin`, open **Marketplaces**, pick **lemolab** and choose **Enable auto-update** (third-party marketplaces such as lemolab don't update automatically until you turn this on).
 
 From a clone: `git pull`, then run `sh plugin/skills/lemo-opuscar/scripts/setup.sh deps` once (it updates only the core packages that changed; if you installed the voice or music packages, run `… deps voice music` instead).
 
@@ -79,14 +88,14 @@ After an update, ask for a film as usual; to make a style your own, see [below](
 Uninstall, then delete `~/lemo-opuscar`:
 
 ```sh
-claude plugin uninstall lemo-opuscar@lemolab
+npx skills remove lemo-opuscar   # or, for the plugin: claude plugin uninstall lemo-opuscar@lemolab
 ```
 
 Your own styles in `~/lemo-my-styles/` stay through updates and uninstalls; delete that folder yourself if you don't want them. If a step stays stuck, [open an issue](https://github.com/lemomo-ai/lemo-opuscar/issues).
 
 ### What happens next
 
-Not sure yet? With the skill installed, type `/lemo-opuscar:lemo-opuscar` and nothing else. It asks which language to use, then what you'd like to do: a film in a library style, [make a style your own](#make-a-style-your-own), or a film in a style you've saved.
+Not sure yet? With the skill installed, start it with nothing else (in Pi, `/skill:lemo-opuscar`; in Claude Code, `/lemo-opuscar:lemo-opuscar`; elsewhere, just ask for a film). It asks which language to use, then what you'd like to do: a film in a library style, [make a style your own](#make-a-style-your-own), or a film in a style you've saved.
 
 It asks you once, up front: anything it can't decide about your topic; whether you have your own **voice, music or other material**; whether you want to see a **storyboard** first (say yes and it stops once to show you the key shots in the real style; otherwise it goes straight to the finished film).
 
@@ -122,7 +131,7 @@ Pick it after starting the skill, or say it in one line:
 
 > Start from a blank page: a chalk-on-blackboard style, warm and slow.
 
-To change a library style, it lists every style with the gallery link and you type the one to change. From a blank page, describe the look in your own words, or share a picture or a film you like; Claude picks the closest library style as the technique base, tells you why, and you agree or pick another. Then five steps:
+To change a library style, it lists every style with the gallery link and you type the one to change. From a blank page, describe the look in your own words, or share a picture or a film you like; your agent picks the closest library style as the technique base, tells you why, and you agree or pick another. Then five steps:
 
 1. **Plan it one question at a time.** What it's for (kinds of film; the platform, as vertical feeds want 1080×1920 or 1080×1440; brand colours, logo, fonts or recurring characters), what to change and which way, and last, a name. A library style is first sorted into **safe to change** (palette, type, pace, sound, signature moves), **changes its character** (materials and rendering, the colour logic, camera grammar) and **can't change** (the style's essence: change that and it's a different style). Each question has a few options, the recommended one first with the reason. Vague is fine: "more premium" or "livelier" becomes concrete changes to pick from. Choose "free conversation" to just talk it through, or say "you decide" at any point. At most five changes a round when changing a library style; everything is drawn in code, no image generation.
 2. **Review the summary**: each part before, after and what it costs. Nothing is written until you agree.
@@ -130,7 +139,7 @@ To change a library style, it lists every style with the gallery link and you ty
 4. **A 15–30 second demo film**, every change on screen, with music and sound effects. It checks the film and fixes it once before handing it over.
 5. **Keep it when you're happy**: keep it as my style, another round, or not now. Until you say yes, everything stays in that project's folder.
 
-A kept style lives in `~/lemo-my-styles/<name>/`, shaped like a library style (the style prompt, what changed, the demo film and its source), so later films can reuse the techniques. Name it like any other style: *"Make a 30-second film in my **Night Ukiyo-e** style about…"*; when you pick a style, your own are listed first. Library updates and reinstalling never touch them; when the base style is updated later, Claude mentions it once and asks whether to bring the useful fixes into your copy. The steps Claude follows are in [`MY-STYLES.md`](MY-STYLES.md).
+A kept style lives in `~/lemo-my-styles/<name>/`, shaped like a library style (the style prompt, what changed, the demo film and its source), so later films can reuse the techniques. Name it like any other style: *"Make a 30-second film in my **Night Ukiyo-e** style about…"*; when you pick a style, your own are listed first. Library updates and reinstalling never touch them; when the base style is updated later, your agent mentions it once and asks whether to bring the useful fixes into your copy. The steps it follows are in [`MY-STYLES.md`](MY-STYLES.md).
 
 ## The styles
 

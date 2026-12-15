@@ -42,8 +42,9 @@ OLD_ANCHORS = {
 AUTHOR = {'@type': 'Person', '@id': 'https://github.com/lemomo-ai', 'name': 'Lemomo', 'url': 'https://github.com/lemomo-ai',
           'sameAs': ['https://x.com/lemomo_ai', 'https://github.com/lemomo-ai']}
 # the install commands, as README.md gives them
+INSTALL_SKILL = ['npx skills add lemomo-ai/lemo-opuscar@lemo-opuscar']
 INSTALL_PLUGIN = ['claude plugin marketplace add lemomo-ai/lemo-opuscar', 'claude plugin install lemo-opuscar@lemolab']
-INSTALL_CLONE = ['git clone https://github.com/lemomo-ai/lemo-opuscar.git', 'cd lemo-opuscar', 'claude']
+INSTALL_CLONE = ['git clone https://github.com/lemomo-ai/lemo-opuscar.git', 'cd lemo-opuscar']
 # The feature film: its sources are not in the library; the 720p cut is on the "web" release (the pages play it from
 # site_config.film_url, inside the site), 1080p on "films".
 FEATURE = dict(poster='img/feature_opuscar98.jpg', dur='6:31', full=f'{FILMS_URL}/opuscar98.mp4', date='2026-09-29')
@@ -76,8 +77,8 @@ UI = {
     'skip': ('Skip to content', '跳到正文'),
     'lang_other': ('中文', 'English'), 'lang_other_label': ('切换到中文', 'Switch to English'),
     'hero_h1': ('Pick a style.<br>Bring your story.<br><em>Your agent makes the film.</em>', '挑一个风格，<br>讲你的故事，<br><em>片子让 agent 拍。</em>'),
-    'hero_lead': ('A library of {n} film styles for Claude Code and other coding agents. Every style comes with a short film made entirely in code by Claude Opus 5.5, with no video model.',
-                  '{n} 种影片风格，给 Claude Code 等编程 agent 用。每种都配一支 Claude Opus 5.5 完全用代码做出来的短片，没用任何视频模型。'),
+    'hero_lead': ('A library of {n} film styles for any coding agent. Every style comes with a short film made entirely in code by Claude Opus 5.5, with no video model.',
+                  '{n} 种影片风格，给各种编程 agent 用。每种都配一支 Claude Opus 5.5 完全用代码做出来的短片，没用任何视频模型。'),
     'browse': ('Browse the {n} styles', '看全部 {n} 种风格'), 'how_btn': ('How it works', '怎么用'), 'envelope_btn': ('Open an envelope', '拆个信封'),
     'say_tpl': ('Make a film in the {style} style about {topic}.', '用{style}风格给我做一支关于{topic}的片子。'),
     'say_topic_ph': ('the coffee farm my family runs', '我家的咖啡园'),
@@ -85,9 +86,10 @@ UI = {
     'say_hint': ('You can name the style in English or Chinese, and add a length, a narrator or your own photos and music.',
                  '风格名用中文或英文都行；还可以加上时长、旁白的声音，或者你自己的照片和音乐。'),
     'copy': ('Copy', '复制'), 'copied': ('Copied', '已复制'),
-    'tab_plugin': ('Claude Code plugin', 'Claude Code 插件'), 'tab_clone': ('Clone the repo', 'clone 仓库'),
-    'plugin_p': ('Then use it from any folder. Each film is made in the folder you start from.', '之后在任何目录都能用，每支片子做在你发起时所在的文件夹里。'),
-    'clone_p': ('Films go into films/<name>/ inside the repo.', '片子做到仓库里的 films/<名字>/。'),
+    'tab_skill': ('Any agent', '任何 agent'), 'tab_plugin': ('Claude Code plugin', 'Claude Code 插件'), 'tab_clone': ('Clone the repo', 'clone 仓库'),
+    'skill_p': ('Then use it from any folder. Each film is made in the folder you start from.', '之后在任何目录都能用，每支片子做在你发起时所在的文件夹里。'),
+    'plugin_p': ('The same skill, installed through Claude Code\'s plugin marketplace.', '同一个 skill，用 Claude Code 的插件市场安装。'),
+    'clone_p': ('Films go into films/<name>/ inside the repo; start your agent there.', '片子做到仓库里的 films/<名字>/；在那里启动你的 agent 就行。'),
     'n_styles': ('{n} styles', '{n} 种'),
     'search': ('Search styles, films, uses', '搜风格、片名、用途'), 'search_label': ('Search', '搜索'),
     'new': ('New', '新'),

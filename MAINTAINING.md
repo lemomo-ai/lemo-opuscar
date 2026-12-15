@@ -75,6 +75,8 @@ The first time: create the `site-media` release and upload the media (**The site
 
 Don't push before the upload has finished, and don't commit `tools/assets.json` from a failed run.
 
+## Skill distribution
+The skill anyone can install is [`plugin/skills/lemo-opuscar/`](plugin/skills/lemo-opuscar/): a `SKILL.md` plus `scripts/setup.sh`, and nothing agent-specific, so `npx skills add lemomo-ai/lemo-opuscar@lemo-opuscar` installs it for whatever agents the user runs (Claude Code, Pi, Codex, Cursor, …). It only fetches the library; the guides do the rest. Keep it that way: a step that needs a particular agent's tool belongs in the guides as "use your agent's tool, or a plain numbered question when it has none", never as the only way (`AGENTS.md`, Start, "How to ask"). Its `SKILL.md` frontmatter is the address the installer matches, `lemo-opuscar`, and must stay within the [Agent Skills](https://agentskills.io/specification) limits (name 64 characters, description 1024).
 ## Revise a style
 
 Back up first (old versions move out of the repository, not into git). Re-render, replace `<slug>.mp4`, and run `sh tools/publish.sh`: it re-uploads the film and refreshes its web cut.
