@@ -81,11 +81,12 @@ def codex_home():
 
 
 def check():
-    if which("codex") is None:
+    exe = which("codex")   # run it by its full path: on Windows an npm install is codex.cmd, which a bare "codex" does not start
+    if exe is None:
         print(NO_CODEX, file=sys.stderr)
         return 4
-    ver = subprocess.run(["codex", "--version"], capture_output=True, text=True).stdout.strip()
-    st = subprocess.run(["codex", "login", "status"], capture_output=True, text=True)
+    ver = subprocess.run([exe, "--version"], capture_output=True, text=True).stdout.strip()
+    st = subprocess.run([exe, "login", "status"], capture_output=True, text=True)
     if st.returncode != 0:
         print(NOT_SIGNED_IN.format(ver=ver or "codex"), file=sys.stderr)
         return 4
@@ -203,7 +204,7 @@ def run_once(cmd, prompt, token, logpath, timeout):
         if p.poll() is None:
             try:
                 os.killpg(os.getpgid(p.pid), signal.SIGKILL)
-            except (ProcessLookupError, PermissionError):
+            except (AttributeError, ProcessLookupError, PermissionError):   # AttributeError: Windows has no process groups or SIGKILL
                 p.kill()
     data = data or find_result(start, token)
     try:
@@ -233,7 +234,8 @@ def main():
         return check()
     if not a.prompt:
         ap.error("a prompt is needed (or --check)")
-    if which("codex") is None:
+    exe = which("codex")
+    if exe is None:
         print(NO_CODEX, file=sys.stderr)
         return 4
     want = parse_aspect(a.aspect) if a.aspect else None
@@ -249,7 +251,7 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     target = os.path.abspath(os.path.join(a.out, f"{a.name}_{time.strftime('%Y%m%d-%H%M%S')}.png"))
     head = (EDIT_PREAMBLE if a.edit else PREAMBLE) + (ASPECT_LINE.format(aspect=a.aspect) if a.aspect else "")
-    cmd = ["codex", "exec", "--skip-git-repo-check", "--sandbox", "read-only", "-c", f"model_reasoning_effort={a.reasoning}"]
+    cmd = [exe, "exec", "--skip-git-repo-check", "--sandbox", "read-only", "-c", f"model_reasoning_effort={a.reasoning}"]
     for r in refs:
         cmd += ["-i", r]   # the prompt goes on stdin: -i takes several values and would swallow a prompt after it
     ref_sums = {md5(r) for r in refs}

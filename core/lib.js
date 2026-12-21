@@ -1,7 +1,7 @@
 // General small helpers: deterministic random, interpolation, easing
 export const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 export const lerp = (a, b, t) => a + (b - a) * t;
-export const seg = (t, a, b) => clamp((t - a) / (b - a));
+export const seg = (t, a, b) => a === b ? +(t >= a) : clamp((t - a) / (b - a));   // a zero-length interval is a step at a (0/0 would be NaN)
 export const ss = t => { t = clamp(t); return t * t * (3 - 2 * t); };
 export const eio = t => { t = clamp(t); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
 export const eo = t => 1 - Math.pow(1 - clamp(t), 3);

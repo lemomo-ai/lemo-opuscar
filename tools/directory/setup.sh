@@ -9,7 +9,7 @@
 set -e
 SRC=$(cd "$(dirname "$0")/../library" && pwd -P)
 LIB=${LEMO_OPUSCAR_HOME:-$HOME/.lemo-opuscar}
-case "$LIB" in /*) ;; *) LIB=$(pwd)/$LIB ;; esac
+case "$LIB" in /*|[A-Za-z]:[/\\]*) ;; *) LIB=$(pwd)/$LIB ;; esac   # C:/… is absolute too (a Windows path in LEMO_OPUSCAR_HOME)
 
 stamp=$(cat "$SRC/.edition" 2>/dev/null || echo unknown)
 if [ "$(cat "$LIB/.edition" 2>/dev/null)" != "$stamp" ]; then
