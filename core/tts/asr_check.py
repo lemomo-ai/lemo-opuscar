@@ -12,7 +12,7 @@ A line in lines.json may carry an "asr" field that overrides the expected text (
         a number left out fails too (一, often a plain word, excepted); a number heard as a word that isn't one (千里 as 尖里) only lowers the
         similarity. 三点五十分 matches 3点50分 and 3:50, not 3点5分. Whisper often drops punctuation, so in its text 点 and a comma between digits
         are also read as a word and a pause (三点，两个人 / 三点两个人; 一百，两百 / 100,200).
-Model: --model (or the WHISPER_MODEL environment variable; a model name, or a local folder for offline use); default en → base.en, zh → small (base mishears too many Chinese lines), other languages → base (multilingual).
+Model: --model (or the WHISPER_MODEL environment variable; a model name, or a local folder for offline use); default en → base.en, every other language → small (multilingual; base mishears too many Chinese, Japanese and Korean lines).
       If the default mishears a line that sounds right to you, check again with a larger model (base → small, about 480 MB; small → medium), more accurate and several times slower.
       The first run downloads from Hugging Face (base / base.en ≈ 145 MB, small ≈ 480 MB); behind a firewall set HF_ENDPOINT=https://hf-mirror.com,
       or download the model beforehand and pass --model /path/to/model-dir.
