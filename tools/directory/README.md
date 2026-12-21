@@ -32,7 +32,7 @@ To make a style your own, change a library style or start from a blank page: Cla
 ## Before you start
 
 - **Claude Code on your own computer.** The plugin renders video with local tools, so it needs a shell: it does not run in the claude.ai chat.
-- **Node 20+, ffmpeg and Python 3.11+** (or [uv](https://docs.astral.sh/uv/)). You install these; Claude tells you if one is missing.
+- **Node 20+, ffmpeg 7+ and Python 3.11+** (or [uv](https://docs.astral.sh/uv/)). You install these; Claude tells you if one is missing.
 - A film takes about 30–60 minutes and a fair amount of tokens. Default output 1920×1080, 24 fps; other sizes on request.
 - The styles are tuned for Claude Opus 5.5; other models may not reproduce them.
 
