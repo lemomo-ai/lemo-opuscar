@@ -30,14 +30,21 @@ win_shim() {
   chmod +x .venv/bin/python
 }
 # One deps run per library at a time (#23): two sessions sharing a library would otherwise half-install, or remove,
-# each other's packages. A lock folder holds the run's pid; a lock whose run is gone is taken over.
+# each other's packages. A lock folder holds the run's pid. A lock whose run is gone, or that has had no pid for 10
+# seconds (its run died before writing one), is cleared by one waiting run, which looks again first: by then the lock
+# may be another run's new one.
+lock_dead() { p=$(cat "$lock/pid" 2>/dev/null || true); [ -n "$p" ] && ! kill -0 "$p" 2>/dev/null; }
 lock_deps() {
-  lock=$LIB/.lemo-deps.lock; n=0
+  lock=$LIB/.lemo-deps.lock; n=0; blank=0
   until mkdir "$lock" 2>/dev/null; do
-    p=$(cat "$lock/pid" 2>/dev/null || true)
-    if [ -n "$p" ] && ! kill -0 "$p" 2>/dev/null; then rm -rf "$lock"; continue; fi
+    if [ -s "$lock/pid" ]; then blank=0; else blank=$((blank + 1)); fi
+    if { [ $blank -ge 10 ] || lock_dead; } && mkdir "$lock.takeover" 2>/dev/null; then
+      sleep 1
+      if lock_dead || { [ -d "$lock" ] && [ ! -s "$lock/pid" ]; }; then rm -rf "$lock"; fi
+      rmdir "$lock.takeover"; blank=0; continue
+    fi
     [ $n -gt 0 ] || echo "… another '$1 deps' is installing into $LIB; waiting for it to finish"
-    n=$((n + 1)); [ $n -lt 1800 ] || { echo "✗ $lock is still there after 30 minutes: remove it if no install is running"; exit 1; }
+    n=$((n + 1)); [ $n -lt 1800 ] || { echo "✗ $lock is still there after 30 minutes: remove it (and $lock.takeover) if no install is running"; exit 1; }
     sleep 1
   done
   echo $$ > "$lock/pid"

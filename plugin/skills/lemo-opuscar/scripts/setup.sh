@@ -26,22 +26,29 @@ sparse() { (cd "$LIB" && MSYS_NO_PATHCONV=1 git sparse-checkout "$@"); }
 apply_sparse() {
   set -- '/*' '!/styles/*/demo/' '!/styleboard/' '!/docs/readme/' '!/docs/cover.jpg' '!/styles/*/poster.jpg' \
     $(git -C "$LIB" sparse-checkout list 2>/dev/null | grep -E '^/styles/[^/*]+/(demo/|poster\.jpg)$' || true)
-  sparse set --no-cone "$@" 2>/dev/null || git -C "$LIB" sparse-checkout disable || true
+  if ! sparse set -h 2>&1 | grep -q cone; then git -C "$LIB" sparse-checkout disable; return; fi
+  # any other failure (offline) is reported, not answered with a download of the whole library
+  serr=$(sparse set --no-cone "$@" 2>&1) || { echo "! could not fetch all library files. git: $serr" | head -3; return 1; }
 }
 
 if [ "$(git -C "$LIB" config --get lemo.managed 2>/dev/null)" = true ]; then
-  # our own clone (nothing of the user's lives in it): match main, whatever happened upstream
+  # our own clone: match main, whatever happened upstream, unless library files were edited here
+  # (package-lock.json doesn't count: npm rewrites it)
   [ "$(git -C "$LIB" remote get-url origin 2>/dev/null)" = "$REPO" ] || git -C "$LIB" remote set-url origin "$REPO"
-  if err=$(git -C "$LIB" fetch --quiet --depth 1 origin main 2>&1 && git -C "$LIB" reset --quiet --hard FETCH_HEAD 2>&1); then apply_sparse
+  edited=""; ! is_lib "$LIB" || edited=$(git -C "$LIB" diff --name-only --diff-filter=d HEAD -- . ':(exclude)package-lock.json' 2>/dev/null) || true
+  if [ -n "$edited" ]; then
+    echo "! library not updated: an update would erase the edits to these files in $LIB:"; echo "$edited" | sed 's/^/    /'
+    echo "  To update, copy what you want to keep elsewhere, run: git -C \"$LIB\" reset --hard   then run this again"
+  elif err=$(git -C "$LIB" fetch --quiet --depth 1 origin main 2>&1 && git -C "$LIB" reset --quiet --hard FETCH_HEAD 2>&1); then apply_sparse || true
   else echo "! could not update $LIB (offline?); using the local copy. git: $err" | head -3; fi
 elif ! is_lib "$LIB"; then
   [ -e "$LIB" ] && [ -n "$(ls -A "$LIB" 2>/dev/null)" ] && { echo "✗ $LIB exists but is not the Lemo-Opuscar library. Set LEMO_OPUSCAR_HOME to another folder."; exit 1; }
   command -v git >/dev/null || { echo "✗ git is needed to download the library"; exit 1; }
   echo "↓ downloading the style library into $LIB"
-  git clone --quiet --depth 1 --filter=blob:none --sparse --branch main "$REPO" "$LIB" || { rm -rf "$LIB"; echo "✗ download failed (offline?)"; exit 1; }
-  apply_sparse
-  git -C "$LIB" config lemo.managed true
+  git clone -c lemo.managed=true --quiet --depth 1 --filter=blob:none --sparse --branch main "$REPO" "$LIB" || { rm -rf "$LIB"; echo "✗ download failed (offline?)"; exit 1; }
+  apply_sparse || true
 fi
+is_lib "$LIB" || { echo "✗ the library in $LIB is incomplete: check the network and run this again (if it keeps failing, delete that folder first)"; exit 1; }
 LIB=$(cd "$LIB" && pwd -P)
 
 # Installed packages are tracked by content: a marker holds a checksum of the files they came from (and the Python
@@ -67,14 +74,21 @@ win_shim() {
   chmod +x .venv/bin/python
 }
 # One deps run per library at a time (#23): two sessions sharing a library would otherwise half-install, or remove,
-# each other's packages. A lock folder holds the run's pid; a lock whose run is gone is taken over.
+# each other's packages. A lock folder holds the run's pid. A lock whose run is gone, or that has had no pid for 10
+# seconds (its run died before writing one), is cleared by one waiting run, which looks again first: by then the lock
+# may be another run's new one.
+lock_dead() { p=$(cat "$lock/pid" 2>/dev/null || true); [ -n "$p" ] && ! kill -0 "$p" 2>/dev/null; }
 lock_deps() {
-  lock=$LIB/.lemo-deps.lock; n=0
+  lock=$LIB/.lemo-deps.lock; n=0; blank=0
   until mkdir "$lock" 2>/dev/null; do
-    p=$(cat "$lock/pid" 2>/dev/null || true)
-    if [ -n "$p" ] && ! kill -0 "$p" 2>/dev/null; then rm -rf "$lock"; continue; fi
+    if [ -s "$lock/pid" ]; then blank=0; else blank=$((blank + 1)); fi
+    if { [ $blank -ge 10 ] || lock_dead; } && mkdir "$lock.takeover" 2>/dev/null; then
+      sleep 1
+      if lock_dead || { [ -d "$lock" ] && [ ! -s "$lock/pid" ]; }; then rm -rf "$lock"; fi
+      rmdir "$lock.takeover"; blank=0; continue
+    fi
     [ $n -gt 0 ] || echo "… another '$1 deps' is installing into $LIB; waiting for it to finish"
-    n=$((n + 1)); [ $n -lt 1800 ] || { echo "✗ $lock is still there after 30 minutes: remove it if no install is running"; exit 1; }
+    n=$((n + 1)); [ $n -lt 1800 ] || { echo "✗ $lock is still there after 30 minutes: remove it (and $lock.takeover) if no install is running"; exit 1; }
     sleep 1
   done
   echo $$ > "$lock/pid"

@@ -1,6 +1,6 @@
 # Voice tier: core/tts/tts.py (Kokoro, offline), tts_zh.py (edge-tts, online), asr_check.py (Whisper).
 # Install: sh plugin/skills/lemo-opuscar/scripts/setup.sh deps voice   (kokoro-onnx needs Python 3.11-3.13)
-kokoro-onnx
-edge-tts
-faster-whisper
-av<19   # av 19 dropped an option faster-whisper 1.2 passes when it opens a file (TypeError: metadata_errors)
+kokoro-onnx==0.5.0   # not 0.6: with phonemizer 3.4+ it made espeak-ng exit on some Windows machines (#74)
+edge-tts==7.4.2
+faster-whisper==1.2.1
+av<19   # av 19 dropped an option faster-whisper 1.2 passes when it opens a file (TypeError: metadata_errors); not pinned: macOS 13 needs an older av than the rest

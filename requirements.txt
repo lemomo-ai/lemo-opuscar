@@ -1,8 +1,9 @@
+# Exact versions, so a new release cannot break a fresh install. numpy and scipy: the newest that still support Python 3.11.
 # Core tier: sound effects, the mix, subtitles, contact sheets. Install: sh plugin/skills/lemo-opuscar/scripts/setup.sh deps
 # More tiers: requirements-voice.txt (deps voice), requirements-music.txt (deps music), requirements-dev.txt (maintainers).
-numpy
-scipy
-soundfile
-soxr
-pillow
-fonttools
+numpy==2.4.6
+scipy==1.17.1
+soundfile==0.14.0
+soxr==1.2.0
+pillow==13.0.0
+fonttools==4.69.1
