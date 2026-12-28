@@ -359,3 +359,16 @@ You are responsible for the materials you use in your films.
 <a href="https://github.com/lemomo-ai/lemo-opuscar/stargazers#gh-light-mode-only"><img src="docs/readme/end-en-light.webp" width="100%" alt="Star Lemo-Opuscar on GitHub: the end of the workbench at night, its lamps still on"></a><a href="https://github.com/lemomo-ai/lemo-opuscar/stargazers#gh-dark-mode-only"><img src="docs/readme/end-en-dark.webp" width="100%" alt="Star Lemo-Opuscar on GitHub: the end of the workbench at night, its lamps still on"></a>
 
 **Watch → Custom → Releases** to hear about new versions · Follow [@lemomo_ai](https://x.com/lemomo_ai) on 𝕏 · Business enquiries: [lemomo.studio@gmail.com](mailto:lemomo.studio@gmail.com)
+Windows Installation
+
+Windows users can run the installation commands through Git Bash (included with Git for Windows) or WSL.
+
+Both environments are supported. Make sure the required dependencies are installed:
+
+* Node.js 20 or newer
+* FFmpeg 7 or newer
+* Python 3.11 or newer
+
+The installation commands are the same as those listed in the Install section above.
+
+For additional setup details, see TECHNIQUE.md.
