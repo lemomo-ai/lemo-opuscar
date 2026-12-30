@@ -1,5 +1,6 @@
 {
   "title": "মোবাইলে AI ব্যবহার করে সময় বাঁচানোর ৫টি স্মার্ট টিপস",
+  "theme": "flat-space-explainer",
   "style": "flat-space-explainer",
   "language": "bn",
   "width": 1080,
@@ -7,14 +8,13 @@
   "fps": 30,
   "edge_voice": "bn-BD-PradeepNeural",
   "gemini_voice": "Puck",
-  "accent_primary": "#38BDF8",
-  "accent_secondary": "#F59E0B",
-  "accent_tertiary": "#34D399",
-  "accent_pink": "#F472B6",
+  "use_stock_video": true,
+  "stock_query": "smartphone artificial intelligence technology",
   "scenes": [
     {
       "id": "hook",
       "step": 0,
+      "layout": "orbit",
       "tag": "AI PRODUCTIVITY",
       "title": "মোবাইলে AI দিয়ে সময় বাঁচান",
       "highlight": "৫টি স্মার্ট টিপস",
@@ -29,6 +29,7 @@
     {
       "id": "tip1",
       "step": 1,
+      "layout": "toggle",
       "tag": "TIP 01 / 05",
       "title": "টাইপ না করে",
       "highlight": "ভয়েস-টু-টেক্সট সামারি",
@@ -38,11 +39,12 @@
       "accent": "#38BDF8",
       "min_duration": 6.5,
       "sfx": "pop",
-      "chips": ["ভয়েস ইনপুট", "অটো সামারি", "টু-ডু লিস্ট"]
+      "chips": ["ভয়েস ইনপুট চালু", "অটো সামারি চালু", "টু-ডু লিস্ট তৈরি"]
     },
     {
       "id": "tip2",
       "step": 2,
+      "layout": "orbit",
       "tag": "TIP 02 / 05",
       "title": "ছবি তুলেই",
       "highlight": "তাৎক্ষণিক অনুবাদ ও সমাধান",
@@ -57,6 +59,7 @@
     {
       "id": "tip3",
       "step": 3,
+      "layout": "checklist",
       "tag": "TIP 03 / 05",
       "title": "স্মার্ট ইমেইল ও",
       "highlight": "দ্রুত রিপ্লাই ড্রাফট",
@@ -71,6 +74,7 @@
     {
       "id": "tip4",
       "step": 4,
+      "layout": "orbit",
       "tag": "TIP 04 / 05",
       "title": "বড় আর্টিকেল বা",
       "highlight": "ইউটিউব ভিডিওর সারসংক্ষেপ",
@@ -85,6 +89,7 @@
     {
       "id": "tip5",
       "step": 5,
+      "layout": "checklist",
       "tag": "TIP 05 / 05",
       "title": "স্মার্ট ডেইলি",
       "highlight": "রুটিন ও রিমাইন্ডার প্ল্যান",
@@ -99,6 +104,7 @@
     {
       "id": "cta",
       "step": 6,
+      "layout": "orbit",
       "tag": "SAVE & SHARE",
       "title": "আজই শুরু করুন",
       "highlight": "কমেন্ট করুন \"AI\"",

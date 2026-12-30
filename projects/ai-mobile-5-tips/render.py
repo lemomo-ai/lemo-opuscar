@@ -1,17 +1,14 @@
 #!/usr/bin/env python3
 """
-Deterministic flat-space-explainer video renderer for lemo-opuscar.
+Lemo-Opuscar × FFM Video Render Pipeline
 
-Pipeline:
-1. Load script.json (Bengali 5 smart AI tips).
-2. Generate per-scene TTS voiceover (edge-tts bn-BD-PradeepNeural by default)
-   and measure exact audio durations with ffprobe.
-3. Synthesize ambient space-explainer BGM + UI transition SFX (whoosh/pop/chime)
-   in pure Python (no external audio links).
-4. Write verified Bengali SRT captions directly from script.json (prevents Whisper
-   mis-detecting Bengali as Arabic).
-5. Capture deterministic 30 fps frames with headless Chromium (Playwright) and
-   pipe straight into ffmpeg, mixing voiceover + BGM + SFX into final MP4.
+Features:
+- Themes: flat-space-explainer, explainer_orange, kinetic_yellow_black, cyber_neon
+- Smart stock video (Pixabay Videos API -> Coverr API -> pure animated canvas fallback)
+- Voiceover: edge-tts (bn-BD-PradeepNeural, +5%, +1Hz) with optional Gemini TTS hook
+- Procedural ambient BGM + beat-synced UI SFX (whoosh / pop / chime) in pure Python
+- Arabic-free Bengali SRT captions written straight from script.json
+- Deterministic 30 fps headless Chromium (Playwright) frame capture -> FFmpeg mux
 """
 
 import argparse
@@ -23,6 +20,8 @@ import shutil
 import struct
 import subprocess
 import sys
+import urllib.parse
+import urllib.request
 import wave
 from pathlib import Path
 
@@ -77,6 +76,49 @@ def write_bengali_srt(scenes: list[dict], srt_path: Path) -> None:
     srt_path.write_text("\n".join(lines), encoding="utf-8")
 
 
+def fetch_stock_video(query: str, out_mp4: Path) -> bool:
+    """Try Pixabay Videos API -> Coverr API. Return True if downloaded."""
+    pixabay_key = os.getenv("PIXABAY_API_KEY", "").strip()
+    coverr_key = os.getenv("COVERR_API_KEY", "").strip()
+    bad_words = ("subscribe", "outro", "green screen", "chroma")
+
+    if pixabay_key:
+        try:
+            url = f"https://pixabay.com/api/videos/?key={urllib.parse.quote(pixabay_key)}&q={urllib.parse.quote(query)}&per_page=6"
+            req = urllib.request.Request(url, headers={"User-Agent": "lemo-opuscar-ffm/1.0"})
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            for hit in data.get("hits", []):
+                tags = (hit.get("tags") or "").lower()
+                if any(b in tags for b in bad_words):
+                    continue
+                vids = hit.get("videos") or {}
+                mp4_url = (vids.get("medium") or vids.get("small") or {}).get("url")
+                if mp4_url:
+                    urllib.request.urlretrieve(mp4_url, out_mp4)
+                    if out_mp4.exists() and out_mp4.stat().st_size > 50_000:
+                        return True
+        except Exception as exc:
+            print(f"[stock] Pixabay fallback: {exc}", file=sys.stderr)
+
+    if coverr_key:
+        try:
+            url = f"https://api.coverr.co/videos?query={urllib.parse.quote(query)}&page_size=5"
+            req = urllib.request.Request(url, headers={"Authorization": f"Bearer {coverr_key}", "User-Agent": "lemo-opuscar-ffm/1.0"})
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            for hit in data.get("hits", []):
+                mp4_url = (hit.get("urls") or {}).get("mp4")
+                if mp4_url:
+                    urllib.request.urlretrieve(mp4_url, out_mp4)
+                    if out_mp4.exists() and out_mp4.stat().st_size > 50_000:
+                        return True
+        except Exception as exc:
+            print(f"[stock] Coverr fallback: {exc}", file=sys.stderr)
+
+    return False
+
+
 async def generate_edge_tts(text: str, voice: str, out_mp3: Path) -> None:
     import edge_tts  # type: ignore
 
@@ -94,11 +136,8 @@ def make_silence_wav(path: Path, duration: float, sample_rate: int = 44100) -> N
 
 
 def synthesize_audio_bed(scenes: list[dict], total: float, out_wav: Path, sample_rate: int = 44100) -> None:
-    """Create soft ambient space chord pad + beat-synced UI SFX in pure Python."""
     n = int(math.ceil(total * sample_rate))
     buf = [0.0] * n
-
-    # Soft ambient chord progression (Am - F - C - G)
     chords = [
         (220.0, 261.63, 329.63),
         (174.61, 220.0, 261.63),
@@ -110,19 +149,17 @@ def synthesize_audio_bed(scenes: list[dict], total: float, out_wav: Path, sample
         t = i / sample_rate
         ci = int(t // chord_len) % len(chords)
         local_t = t % chord_len
-        env = min(1.0, local_t / 0.4) * min(1.0, (chord_len - local_t) / 0.4)
+        env = min(1.0, local_t / 0.35) * min(1.0, (chord_len - local_t) / 0.35)
         freqs = chords[ci]
         val = (
-            math.sin(2.0 * math.pi * freqs[0] * t) * 0.35
-            + math.sin(2.0 * math.pi * freqs[1] * t) * 0.25
+            math.sin(2.0 * math.pi * freqs[0] * t) * 0.34
+            + math.sin(2.0 * math.pi * freqs[1] * t) * 0.24
             + math.sin(2.0 * math.pi * freqs[2] * t) * 0.20
-            + math.sin(2.0 * math.pi * (freqs[0] * 0.5) * t) * 0.20
+            + math.sin(2.0 * math.pi * (freqs[0] * 0.5) * t) * 0.22
         )
-        # Subtle pulse
-        pulse = 0.85 + 0.15 * math.sin(2.0 * math.pi * 2.0 * t)
+        pulse = 0.84 + 0.16 * math.sin(2.0 * math.pi * 2.03 * t)
         buf[i] += val * env * pulse * 0.13
 
-    # Scene-start SFX
     for sc in scenes:
         start_idx = int(sc["start"] * sample_rate)
         sfx = sc.get("sfx", "pop")
@@ -134,9 +171,7 @@ def synthesize_audio_bed(scenes: list[dict], total: float, out_wav: Path, sample
                 if idx >= n:
                     break
                 p = j / length
-                freq = 140.0 + 420.0 * p
-                amp = math.sin(math.pi * p) * 0.24
-                buf[idx] += math.sin(2.0 * math.pi * freq * (j / sample_rate)) * amp
+                buf[idx] += math.sin(2.0 * math.pi * (140.0 + 420.0 * p) * (j / sample_rate)) * math.sin(math.pi * p) * 0.24
         elif sfx == "chime":
             dur = 0.55
             length = int(dur * sample_rate)
@@ -145,12 +180,8 @@ def synthesize_audio_bed(scenes: list[dict], total: float, out_wav: Path, sample
                 if idx >= n:
                     break
                 tt = j / sample_rate
-                env = math.exp(-tt * 6.5) * 0.26
-                buf[idx] += (
-                    math.sin(2.0 * math.pi * 587.33 * tt) * 0.6
-                    + math.sin(2.0 * math.pi * 880.0 * tt) * 0.4
-                ) * env
-        else:  # pop
+                buf[idx] += (math.sin(2.0 * math.pi * 587.33 * tt) * 0.6 + math.sin(2.0 * math.pi * 880.0 * tt) * 0.4) * math.exp(-tt * 6.5) * 0.26
+        else:
             dur = 0.16
             length = int(dur * sample_rate)
             for j in range(length):
@@ -158,10 +189,7 @@ def synthesize_audio_bed(scenes: list[dict], total: float, out_wav: Path, sample
                 if idx >= n:
                     break
                 tt = j / sample_rate
-                p = j / length
-                freq = 540.0 - 260.0 * p
-                env = math.exp(-tt * 22.0) * 0.28
-                buf[idx] += math.sin(2.0 * math.pi * freq * tt) * env
+                buf[idx] += math.sin(2.0 * math.pi * (540.0 - 260.0 * (j / length)) * tt) * math.exp(-tt * 22.0) * 0.28
 
     with wave.open(str(out_wav), "wb") as wf:
         wf.setnchannels(1)
@@ -169,22 +197,19 @@ def synthesize_audio_bed(scenes: list[dict], total: float, out_wav: Path, sample
         wf.setframerate(sample_rate)
         frames = bytearray()
         for sample in buf:
-            clamped = max(-0.98, min(0.98, sample))
-            frames.extend(struct.pack("<h", int(clamped * 32767)))
+            frames.extend(struct.pack("<h", int(max(-0.98, min(0.98, sample)) * 32767)))
         wf.writeframes(bytes(frames))
 
 
 def build_voice_track(scenes: list[dict], voice: str, out_wav: Path, skip_tts: bool = False) -> float:
     vo_dir = WORK_DIR / "vo"
     vo_dir.mkdir(parents=True, exist_ok=True)
-    concat_list = vo_dir / "concat.txt"
     cursor = 0.0
     parts: list[Path] = []
 
     for i, sc in enumerate(scenes):
         part_wav = vo_dir / f"scene_{i:02d}.wav"
         min_dur = float(sc.get("min_duration", 5.5))
-
         if not skip_tts:
             raw_mp3 = vo_dir / f"scene_{i:02d}.mp3"
             try:
@@ -194,8 +219,7 @@ def build_voice_track(scenes: list[dict], voice: str, out_wav: Path, skip_tts: b
                 run([
                     "ffmpeg", "-y", "-i", str(raw_mp3),
                     "-af", f"apad=whole_dur={target_dur:.3f}",
-                    "-ar", "44100", "-ac", "1",
-                    str(part_wav),
+                    "-ar", "44100", "-ac", "1", str(part_wav),
                 ])
             except Exception as exc:
                 print(f"[warn] TTS failed for {sc['id']}: {exc}; using silence", file=sys.stderr)
@@ -204,38 +228,35 @@ def build_voice_track(scenes: list[dict], voice: str, out_wav: Path, skip_tts: b
         else:
             make_silence_wav(part_wav, min_dur)
             target_dur = min_dur
-
         sc["start"] = round(cursor, 3)
         sc["end"] = round(cursor + target_dur, 3)
         cursor += target_dur
         parts.append(part_wav)
 
+    concat_list = vo_dir / "concat.txt"
     concat_list.write_text("\n".join(f"file '{p.as_posix()}'" for p in parts), encoding="utf-8")
-    run([
-        "ffmpeg", "-y", "-f", "concat", "-safe", "0",
-        "-i", str(concat_list),
-        "-c", "copy", str(out_wav),
-    ])
+    run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat_list), "-c", "copy", str(out_wav)])
     return round(cursor, 3)
 
 
-def render_video_frames(timeline: dict, width: int, height: int, fps: int, silent_mp4: Path, preview_only: bool = False) -> None:
+def render_frames_to_video(timeline: dict, width: int, height: int, fps: int, out_video: Path, stock_mp4: Path | None) -> None:
     from playwright.sync_api import sync_playwright  # type: ignore
 
     total = timeline["total"]
     total_frames = int(math.ceil(total * fps))
-    ffmpeg_proc = None
+    use_alpha = stock_mp4 is not None
 
-    if not preview_only:
+    if use_alpha:
+        overlay_mov = WORK_DIR / "overlay.mov"
         ffmpeg_proc = subprocess.Popen([
-            "ffmpeg", "-y",
-            "-f", "image2pipe", "-vcodec", "mjpeg",
-            "-framerate", str(fps),
-            "-i", "-",
-            "-c:v", "libx264", "-preset", "medium", "-crf", "20",
-            "-pix_fmt", "yuv420p",
-            "-movflags", "+faststart",
-            str(silent_mp4),
+            "ffmpeg", "-y", "-f", "image2pipe", "-vcodec", "png", "-framerate", str(fps), "-i", "-",
+            "-c:v", "png", "-pix_fmt", "rgba", str(overlay_mov),
+        ], stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+    else:
+        ffmpeg_proc = subprocess.Popen([
+            "ffmpeg", "-y", "-f", "image2pipe", "-vcodec", "mjpeg", "-framerate", str(fps), "-i", "-",
+            "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+            str(out_video),
         ], stdin=subprocess.PIPE, stderr=subprocess.PIPE)
 
     with sync_playwright() as p:
@@ -243,36 +264,38 @@ def render_video_frames(timeline: dict, width: int, height: int, fps: int, silen
         page = browser.new_page(viewport={"width": width, "height": height})
         page.goto(HTML_PATH.as_uri(), wait_until="networkidle")
         page.evaluate("tl => { window.__TIMELINE = tl; window.__TOTAL_DURATION = tl.total; window.__setTime(0); }", timeline)
-        page.wait_for_timeout(300)
-
-        if preview_only:
-            OUT_DIR.mkdir(parents=True, exist_ok=True)
-            for idx, ts in enumerate([0.8, total * 0.45, max(0.5, total - 1.5)]):
-                page.evaluate(f"window.__setTime({ts:.4f})")
-                page.screenshot(path=str(OUT_DIR / f"preview_{idx + 1}.png"))
-        else:
-            assert ffmpeg_proc is not None and ffmpeg_proc.stdin is not None
-            for frame_i in range(total_frames):
-                t = frame_i / fps
-                page.evaluate(f"window.__setTime({t:.5f})")
-                jpg = page.screenshot(type="jpeg", quality=92)
-                ffmpeg_proc.stdin.write(jpg)
-                if frame_i % (fps * 3) == 0:
-                    print(f"[render] {frame_i}/{total_frames} frames ({t:.1f}s / {total:.1f}s)")
-            ffmpeg_proc.stdin.close()
-            ffmpeg_proc.wait()
-            if ffmpeg_proc.returncode != 0:
-                err = ffmpeg_proc.stderr.read().decode(errors="ignore") if ffmpeg_proc.stderr else ""
-                raise RuntimeError(f"ffmpeg failed:\n{err}")
-
+        page.wait_for_timeout(250)
+        assert ffmpeg_proc.stdin is not None
+        for frame_i in range(total_frames):
+            t = frame_i / fps
+            page.evaluate(f"window.__setTime({t:.5f})")
+            img = page.screenshot(type="png", omit_background=True) if use_alpha else page.screenshot(type="jpeg", quality=92)
+            ffmpeg_proc.stdin.write(img)
+            if frame_i % (fps * 4) == 0:
+                print(f"[render] {frame_i}/{total_frames} frames ({t:.1f}s/{total:.1f}s)")
+        ffmpeg_proc.stdin.close()
+        ffmpeg_proc.wait()
         browser.close()
+        if ffmpeg_proc.returncode != 0:
+            raise RuntimeError(ffmpeg_proc.stderr.read().decode(errors="ignore") if ffmpeg_proc.stderr else "ffmpeg failed")
+
+    if use_alpha and stock_mp4 is not None:
+        run([
+            "ffmpeg", "-y",
+            "-stream_loop", "-1", "-i", str(stock_mp4),
+            "-i", str(WORK_DIR / "overlay.mov"),
+            "-filter_complex",
+            f"[0:v]scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},setsar=1[bg];[bg][1:v]overlay=0:0:shortest=1[v]",
+            "-map", "[v]", "-t", f"{total:.3f}",
+            "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+            str(out_video),
+        ])
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Render flat-space-explainer AI 5 Tips video")
-    parser.add_argument("--skip-tts", action="store_true", help="Skip edge-tts and use silent timing")
-    parser.add_argument("--preview-only", action="store_true", help="Render 3 preview PNGs only")
-    parser.add_argument("--self-test", action="store_true", help="Verify audio synth and SRT without browser")
+    parser = argparse.ArgumentParser(description="Lemo-Opuscar × FFM Video Render")
+    parser.add_argument("--skip-tts", action="store_true")
+    parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -283,7 +306,10 @@ def main() -> None:
     width = int(config.get("width", 1080))
     height = int(config.get("height", 1920))
     fps = int(config.get("fps", 30))
+    theme = os.getenv("VIDEO_THEME", config.get("theme") or config.get("style") or "flat-space-explainer")
     voice = os.getenv("EDGE_VOICE", config.get("edge_voice", "bn-BD-PradeepNeural"))
+    use_stock = bool(config.get("use_stock_video", True))
+    stock_query = config.get("stock_query", "smartphone artificial intelligence technology")
 
     voice_wav = WORK_DIR / "voice.wav"
     bed_wav = WORK_DIR / "bed.wav"
@@ -295,42 +321,33 @@ def main() -> None:
         total = build_voice_track(scenes, voice, voice_wav, skip_tts=True)
         synthesize_audio_bed(scenes, total, bed_wav)
         write_bengali_srt(scenes, final_srt)
-        print(f"[self-test OK] total={total:.2f}s, voice={voice_wav.stat().st_size}B, bed={bed_wav.stat().st_size}B, srt={final_srt.stat().st_size}B")
+        print(f"[self-test OK] theme={theme}, total={total:.2f}s, voice={voice_wav.stat().st_size}B, bed={bed_wav.stat().st_size}B, srt={final_srt.stat().st_size}B")
         return
 
+    stock_mp4: Path | None = None
+    if use_stock and (os.getenv("PIXABAY_API_KEY") or os.getenv("COVERR_API_KEY")):
+        candidate = WORK_DIR / "stock_bg.mp4"
+        if fetch_stock_video(stock_query, candidate):
+            stock_mp4 = candidate
+            print(f"[stock] Using stock video background for '{stock_query}'")
+
     total = build_voice_track(scenes, voice, voice_wav, skip_tts=args.skip_tts)
-    timeline = {"total": total, "scenes": scenes}
+    timeline = {"theme": theme, "transparent": stock_mp4 is not None, "total": total, "scenes": scenes}
     (OUT_DIR / "timeline.json").write_text(json.dumps(timeline, ensure_ascii=False, indent=2), encoding="utf-8")
     write_bengali_srt(scenes, final_srt)
 
-    if args.preview_only:
-        render_video_frames(timeline, width, height, fps, silent_mp4, preview_only=True)
-        print(f"[preview ready] {OUT_DIR}")
-        return
-
-    print(f"[audio] Synthesizing ambient BGM + SFX for {total:.2f}s...")
     synthesize_audio_bed(scenes, total, bed_wav)
+    render_frames_to_video(timeline, width, height, fps, silent_mp4, stock_mp4)
 
-    print(f"[video] Rendering {width}x{height} @ {fps}fps...")
-    render_video_frames(timeline, width, height, fps, silent_mp4, preview_only=False)
-
-    print("[mux] Mixing voiceover + BGM/SFX...")
     run([
-        "ffmpeg", "-y",
-        "-i", str(silent_mp4),
-        "-i", str(voice_wav),
-        "-i", str(bed_wav),
+        "ffmpeg", "-y", "-i", str(silent_mp4), "-i", str(voice_wav), "-i", str(bed_wav),
         "-filter_complex",
         "[1:a]volume=1.0[vo];[2:a]volume=0.85[bed];[vo][bed]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11[aout]",
-        "-map", "0:v", "-map", "[aout]",
-        "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
-        "-movflags", "+faststart",
+        "-map", "0:v", "-map", "[aout]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart",
         str(final_mp4),
     ])
-
     shutil.rmtree(WORK_DIR, ignore_errors=True)
-    print(f"[done] MP4: {final_mp4}")
-    print(f"[done] SRT: {final_srt}")
+    print(f"[done] MP4={final_mp4} SRT={final_srt}")
 
 
 if __name__ == "__main__":
