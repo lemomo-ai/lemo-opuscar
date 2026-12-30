@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lemo-Opuscar Scriptable Renderer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1080px; height: 1920px; overflow: hidden;
+    background: var(--bg, #0B1026);
+    font-family: "Hind Siliguri", "Noto Sans Bengali", "Space Grotesk", system-ui, sans-serif;
+    color: var(--ink, #F8FAFC);
+  }
+  body.has-stock { background: transparent !important; }
+  #stage {
+    position: relative; width: 1080px; height: 1920px; overflow: hidden;
+    background: var(--stage-bg,
+      radial-gradient(circle at 22% 18%, rgba(56, 189, 248, 0.22), transparent 44%),
+      linear-gradient(180deg, #090E22 0%, #0F1736 52%, #080C1C 100%));
+  }
+  body.has-stock #stage { background: var(--stock-overlay, rgba(9, 14, 34, 0.50)); }
+  #bg-canvas { position: absolute; inset: 0; width: 1080px; height: 1920px; z-index: 1; }
+
+  .top-hud {
+    position: absolute; top: 68px; left: 56px; right: 56px; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .brand-pill {
+    display: inline-flex; align-items: center; gap: 12px;
+    padding: 12px 24px; border-radius: 999px;
+    background: var(--card-bg, rgba(15, 23, 54, 0.80));
+    border: 2px solid var(--border, rgba(148, 163, 184, 0.28));
+    font-family: "Space Grotesk", sans-serif; font-size: 22px; font-weight: 700;
+    letter-spacing: 0.08em; color: var(--ink, #F8FAFC);
+  }
+  .brand-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--accent, #38BDF8); box-shadow: 0 0 16px var(--accent, #38BDF8); }
+  .step-tracker { display: flex; align-items: center; gap: 12px; }
+  .step-node {
+    width: 48px; height: 48px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 22px;
+    background: var(--card-bg, rgba(15, 23, 54, 0.78));
+    border: 2px solid var(--border, rgba(148, 163, 184, 0.3));
+    color: var(--muted, #94A3B8);
+  }
+  .step-node.active {
+    background: var(--accent, #38BDF8); border-color: var(--ink, #FFFFFF);
+    color: var(--accent-ink, #090E22); transform: scale(1.14);
+    box-shadow: 0 0 24px var(--accent, #38BDF8);
+  }
+  .step-node.done { background: #10B981; border-color: #6EE7B7; color: #052E16; }
+
+  #scene-layer {
+    position: absolute; inset: 162px 56px 245px 56px; z-index: 6;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  }
+  .tag-pill {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 12px 30px; border-radius: 999px;
+    background: var(--tag-bg, rgba(255, 255, 255, 0.10));
+    border: 2.5px solid var(--accent, #38BDF8);
+    color: var(--accent, #38BDF8);
+    font-family: "Space Grotesk", "Hind Siliguri", sans-serif;
+    font-size: 26px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+  }
+  .graphic-frame {
+    position: relative; width: 860px; height: 740px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .orbit-ring { position: absolute; border-radius: 50%; border: 2.5px dashed var(--ring-color, rgba(148, 163, 184, 0.30)); }
+  .orbit-ring.r1 { width: 650px; height: 650px; }
+  .orbit-ring.r2 { width: 490px; height: 490px; border-style: solid; }
+  .hero-disc {
+    position: relative; width: 410px; height: 410px; border-radius: 50%;
+    background: var(--disc-bg, linear-gradient(145deg, #0A0A0E, #1E293B));
+    border: 6px solid var(--accent, #38BDF8);
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.45);
+    display: flex; align-items: center; justify-content: center; z-index: 3;
+  }
+  .hero-disc svg { width: 220px; height: 220px; }
+  .mockup-card {
+    position: relative; z-index: 4; width: 800px; padding: 38px;
+    border-radius: 36px;
+    background: var(--card-bg, rgba(15, 23, 54, 0.88));
+    border: 3px solid var(--border, rgba(148, 163, 184, 0.28));
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.42);
+  }
+  .mockup-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 24px; padding-bottom: 18px;
+    border-bottom: 2px solid var(--border, rgba(148, 163, 184, 0.2));
+  }
+  .mockup-header svg { width: 72px; height: 72px; }
+  .mockup-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 26px; margin-bottom: 16px; border-radius: 22px;
+    background: var(--row-bg, rgba(255, 255, 255, 0.06));
+    border: 2px solid var(--border, rgba(148, 163, 184, 0.18));
+    font-size: 32px; font-weight: 700; color: var(--ink, #F8FAFC);
+  }
+  .mockup-row:last-child { margin-bottom: 0; }
+  .toggle-pill { width: 84px; height: 46px; border-radius: 999px; background: var(--accent, #38BDF8); padding: 6px; display: flex; justify-content: flex-end; }
+  .toggle-knob { width: 34px; height: 34px; border-radius: 50%; background: #FFFFFF; }
+  .check-badge {
+    width: 46px; height: 46px; border-radius: 14px;
+    background: var(--accent, #38BDF8); color: var(--accent-ink, #FFFFFF);
+    display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 700;
+  }
+  .stat-big { font-family: "Space Grotesk", "Hind Siliguri", sans-serif; font-size: 92px; font-weight: 700; color: var(--accent, #38BDF8); line-height: 1.05; text-align: center; }
+  .stat-label { font-size: 34px; color: var(--muted, #CBD5E1); text-align: center; margin-top: 10px; font-weight: 600; }
+  .bar-track { width: 100%; height: 28px; border-radius: 999px; background: rgba(148,163,184,0.2); overflow: hidden; margin-top: 12px; }
+  .bar-fill { height: 100%; border-radius: 999px; background: var(--accent, #38BDF8); }
+  .price-tag { font-family: "Space Grotesk", "Hind Siliguri", sans-serif; font-size: 74px; font-weight: 700; color: var(--accent, #38BDF8); text-align: center; margin: 10px 0 22px; }
+  .timeline-item { display: flex; align-items: center; gap: 22px; padding: 18px 0; border-bottom: 2px dashed var(--border, rgba(148,163,184,0.2)); font-size: 31px; font-weight: 700; }
+  .timeline-item:last-child { border-bottom: none; }
+  .timeline-dot { width: 32px; height: 32px; border-radius: 50%; background: var(--accent, #38BDF8); flex-shrink: 0; border: 4px solid #FFF; }
+  .satellite { position: absolute; width: 32px; height: 32px; border-radius: 50%; background: var(--accent, #38BDF8); border: 4px solid #FFFFFF; z-index: 4; }
+  .copy-card {
+    width: 100%; padding: 40px 38px; border-radius: 40px;
+    background: var(--card-bg, rgba(15, 23, 54, 0.84));
+    border: 2.5px solid var(--border, rgba(148, 163, 184, 0.24));
+    box-shadow: 0 26px 70px rgba(0, 0, 0, 0.35); text-align: center;
+  }
+  .title-line { font-size: 58px; line-height: 1.18; font-weight: 700; color: var(--ink, #F8FAFC); margin-bottom: 8px; }
+  .highlight-line { font-size: 68px; line-height: 1.16; font-weight: 700; color: var(--accent, #38BDF8); margin-bottom: 16px; }
+  .subtitle-line { font-size: 33px; line-height: 1.38; color: var(--muted, #CBD5E1); font-weight: 500; margin-bottom: 22px; }
+  .chips-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+  .chip { padding: 10px 24px; border-radius: 999px; background: var(--row-bg, rgba(255, 255, 255, 0.08)); border: 2px solid var(--border, rgba(255, 255, 255, 0.16)); font-size: 27px; font-weight: 600; color: var(--ink, #F1F5F9); }
+  .caption-bar {
+    position: absolute; left: 52px; right: 52px; bottom: 88px; z-index: 12;
+    padding: 24px 32px; border-radius: 28px;
+    background: var(--cap-bg, rgba(7, 11, 28, 0.90));
+    border: 2px solid var(--border, rgba(148, 163, 184, 0.24));
+    text-align: center; font-size: 36px; line-height: 1.4; font-weight: 600; color: var(--cap-ink, #F8FAFC);
+  }
+  .caption-accent { color: var(--accent, #38BDF8); font-weight: 700; }
+  .progress-rail { position: absolute; left: 0; right: 0; bottom: 0; height: 14px; background: rgba(255,255,255,0.12); z-index: 15; }
+  .progress-fill { height: 100%; width: 0%; background: var(--accent, #38BDF8); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="bg-canvas" width="1080" height="1920"></canvas>
+  <div class="top-hud">
+    <div class="brand-pill"><span class="brand-dot"></span><span id="brand-label"></span></div>
+    <div class="step-tracker" id="step-tracker"></div>
+  </div>
+  <div id="scene-layer">
+    <div class="tag-pill" id="tag-pill"></div>
+    <div class="graphic-frame" id="graphic-frame"></div>
+    <div class="copy-card" id="copy-card">
+      <div class="title-line" id="title-line"></div>
+      <div class="highlight-line" id="highlight-line"></div>
+      <div class="subtitle-line" id="subtitle-line"></div>
+      <div class="chips-row" id="chips-row"></div>
+    </div>
+  </div>
+  <div class="caption-bar" id="caption-bar"></div>
+  <div class="progress-rail"><div class="progress-fill" id="progress-fill"></div></div>
+</div>
+
+<script>
+const THEMES = {
+  "flat-space-explainer": { label: "FLAT SPACE EXPLAINER", bg: "#0B1026", ink: "#F8FAFC", muted: "#CBD5E1", accentInk: "#090E22", cardBg: "rgba(15,23,54,0.84)", rowBg: "rgba(255,255,255,0.07)", border: "rgba(148,163,184,0.28)", capBg: "rgba(7,11,28,0.88)", capInk: "#F8FAFC", stageBg: "radial-gradient(circle at 22% 18%,rgba(56,189,248,0.22),transparent 44%),linear-gradient(180deg,#090E22 0%,#0F1736 52%,#080C1C 100%)", discBg: "linear-gradient(145deg,#172554,#0F172A)", stockOverlay: "rgba(9,14,34,0.48)", starColor: "248,250,252", gridColor: "rgba(148,163,184,0.07)" },
+  "explainer_orange": { label: "EXPLAINER ORANGE", bg: "#F7F3EC", ink: "#0A0A0E", muted: "#475569", accentInk: "#FFFFFF", cardBg: "rgba(255,255,255,0.94)", rowBg: "#F1ECE2", border: "rgba(10,10,14,0.14)", capBg: "#0A0A0E", capInk: "#FFFFFF", stageBg: "radial-gradient(circle at 15% 15%,rgba(255,90,31,0.12),transparent 40%),linear-gradient(180deg,#F7F3EC 0%,#EFE9DC 100%)", discBg: "linear-gradient(145deg,#0A0A0E,#1E293B)", stockOverlay: "rgba(10,10,14,0.46)", starColor: "255,90,31", gridColor: "rgba(10,10,14,0.06)" },
+  "kinetic_yellow_black": { label: "KINETIC YELLOW", bg: "#060606", ink: "#FFFFFF", muted: "#E2E8F0", accentInk: "#060606", cardBg: "rgba(17,17,17,0.92)", rowBg: "rgba(255,225,26,0.1)", border: "rgba(255,225,26,0.35)", capBg: "#060606", capInk: "#FFE11A", stageBg: "radial-gradient(circle at 80% 18%,rgba(249,59,0,0.22),transparent 44%),linear-gradient(180deg,#060606 0%,#141414 100%)", discBg: "linear-gradient(145deg,#18181B,#09090B)", stockOverlay: "rgba(6,6,6,0.52)", starColor: "255,225,26", gridColor: "rgba(255,225,26,0.06)" },
+  "cyber_neon": { label: "CYBER NEON", bg: "#070B14", ink: "#F8FAFC", muted: "#94A3B8", accentInk: "#04131D", cardBg: "rgba(12,18,34,0.88)", rowBg: "rgba(34,211,238,0.08)", border: "rgba(34,211,238,0.35)", capBg: "rgba(4,9,18,0.9)", capInk: "#F8FAFC", stageBg: "radial-gradient(circle at 20% 25%,rgba(236,72,153,0.2),transparent 42%),radial-gradient(circle at 82% 70%,rgba(34,211,238,0.22),transparent 42%),#070B14", discBg: "linear-gradient(145deg,#0F172A,#1E1B4B)", stockOverlay: "rgba(7,11,20,0.50)", starColor: "34,211,238", gridColor: "rgba(34,211,238,0.07)" }
+};
+
+window.__TIMELINE = window.__TIMELINE || { theme: "flat-space-explainer", transparent: false, total: 10, scenes: [] };
+window.__TOTAL_DURATION = window.__TIMELINE.total;
+
+const canvas = document.getElementById("bg-canvas");
+const ctx = canvas.getContext("2d");
+const stars = [];
+for (let i = 0; i < 90; i++) {
+  const s1 = Math.sin(i * 12.9898) * 43758.5453, s2 = Math.sin(i * 78.233) * 19341.1234, s3 = Math.sin(i * 39.425) * 91234.5678;
+  stars.push({ x: (s1 - Math.floor(s1)) * 1080, y: (s2 - Math.floor(s2)) * 1920, r: 1.5 + (s3 - Math.floor(s3)) * 3.0, phase: i * 0.71 });
+}
+
+function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+function easeOutBack(x) { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
+
+function getSceneSvg(active, accent) {
+  if (active.svg && typeof active.svg === "string" && active.svg.trim().length > 0) {
+    return active.svg;
+  }
+  return `<svg viewBox="0 0 100 100" fill="none"><circle cx="50" cy="50" r="34" stroke="${accent}" stroke-width="8"/><circle cx="50" cy="50" r="12" fill="${accent}"/></svg>`;
+}
+
+function renderGraphic(active, clamped, lt, accent) {
+  const frame = document.getElementById("graphic-frame");
+  const enter = easeOutBack(clamp01(lt / 0.52));
+
+  // 100% Scriptable foreground UI card HTML from script.json
+  if (active.ui_html && typeof active.ui_html === "string" && active.ui_html.trim().length > 0) {
+    frame.innerHTML = `<div class="mockup-card" style="transform:scale(${Math.max(0.85, enter).toFixed(4)})">${active.ui_html}</div>`;
+    return;
+  }
+
+  const layout = active.layout || "orbit";
+  const items = active.chips || [];
+  const svgMarkup = getSceneSvg(active, accent);
+
+  if (layout === "toggle") {
+    frame.innerHTML = `<div class="mockup-card">
+      <div class="mockup-header"><span style="font-size:30px;font-weight:700">${active.tag || ""}</span><div>${svgMarkup}</div></div>
+      ${items.map((it, i) => {
+        const a = clamp01((lt - i * 0.14) / 0.35);
+        return `<div class="mockup-row" style="opacity:${a};transform:translateX(${(1 - a) * -28}px)"><span>${it}</span><div class="toggle-pill"><div class="toggle-knob"></div></div></div>`;
+      }).join("")}
+    </div>`;
+    return;
+  }
+  if (layout === "checklist") {
+    frame.innerHTML = `<div class="mockup-card">
+      <div class="mockup-header"><span style="font-size:30px;font-weight:700">${active.tag || ""}</span><div>${svgMarkup}</div></div>
+      ${items.map((it, i) => {
+        const a = clamp01((lt - i * 0.16) / 0.35);
+        return `<div class="mockup-row" style="opacity:${a};transform:translateY(${(1 - a) * 24}px)"><span>${it}</span><div class="check-badge">✓</div></div>`;
+      }).join("")}
+    </div>`;
+    return;
+  }
+  if (layout === "pricing-card") {
+    frame.innerHTML = `<div class="mockup-card" style="text-align:center">
+      <div style="width:120px;height:120px;margin:0 auto 10px">${svgMarkup}</div>
+      <div style="font-size:30px;font-weight:700;opacity:0.85">${active.price_label || ""}</div>
+      <div class="price-tag">${active.price || ""}</div>
+      ${items.map(it => `<div class="mockup-row"><span>${it}</span><div class="check-badge">✓</div></div>`).join("")}
+    </div>`;
+    return;
+  }
+  if (layout === "stat-card") {
+    frame.innerHTML = `<div class="mockup-card" style="text-align:center">
+      <div style="width:130px;height:130px;margin:0 auto 18px">${svgMarkup}</div>
+      <div class="stat-big">${active.stat_value || ""}</div>
+      <div class="stat-label">${active.stat_label || ""}</div>
+    </div>`;
+    return;
+  }
+  if (layout === "bar-chart") {
+    const bars = active.bars || [];
+    frame.innerHTML = `<div class="mockup-card">${bars.map((b, i) => {
+      const p = clamp01((lt - i * 0.14) / 0.55) * (b.value || 0);
+      return `<div style="margin-bottom:26px"><div style="display:flex;justify-content:space-between;font-size:30px;font-weight:700"><span>${b.label || ""}</span><span style="color:${accent}">${Math.round(p)}%</span></div><div class="bar-track"><div class="bar-fill" style="width:${p.toFixed(1)}%"></div></div></div>`;
+    }).join("")}</div>`;
+    return;
+  }
+  if (layout === "timeline") {
+    frame.innerHTML = `<div class="mockup-card">${items.map((it, i) => {
+      const a = clamp01((lt - i * 0.15) / 0.35);
+      return `<div class="timeline-item" style="opacity:${a};transform:translateX(${(1 - a) * -22}px)"><div class="timeline-dot"></div><span>${it}</span></div>`;
+    }).join("")}</div>`;
+    return;
+  }
+
+  const ang1 = clamped * 0.9, ang2 = -clamped * 1.25 + 1.8;
+  frame.innerHTML = `
+    <div class="orbit-ring r1" style="transform:rotate(${clamped * 10}deg)"></div>
+    <div class="orbit-ring r2" style="transform:rotate(${-clamped * 16}deg)"></div>
+    <div class="satellite" style="left:${430 + Math.cos(ang1) * 325 - 16}px;top:${370 + Math.sin(ang1) * 325 - 16}px"></div>
+    <div class="satellite" style="width:24px;height:24px;background:#F59E0B;left:${430 + Math.cos(ang2) * 245 - 12}px;top:${370 + Math.sin(ang2) * 245 - 12}px"></div>
+    <div class="hero-disc" style="transform:scale(${Math.max(0.5, enter).toFixed(4)})">${svgMarkup}</div>`;
+}
+
+function applyTheme(name, accent, transparent) {
+  const th = THEMES[name] || THEMES["flat-space-explainer"];
+  document.body.classList.toggle("has-stock", !!transparent);
+  const root = document.documentElement.style;
+  root.setProperty("--bg", th.bg);
+  root.setProperty("--ink", transparent ? "#FFFFFF" : th.ink);
+  root.setProperty("--muted", transparent ? "#E2E8F0" : th.muted);
+  root.setProperty("--accent", accent || "#38BDF8");
+  root.setProperty("--accent-ink", th.accentInk);
+  root.setProperty("--card-bg", transparent ? "rgba(10,14,26,0.78)" : th.cardBg);
+  root.setProperty("--row-bg", transparent ? "rgba(255,255,255,0.12)" : th.rowBg);
+  root.setProperty("--border", transparent ? "rgba(255,255,255,0.28)" : th.border);
+  root.setProperty("--cap-bg", th.capBg);
+  root.setProperty("--cap-ink", th.capInk);
+  root.setProperty("--stage-bg", th.stageBg);
+  root.setProperty("--disc-bg", th.discBg);
+  root.setProperty("--stock-overlay", th.stockOverlay);
+  document.getElementById("brand-label").textContent = window.__TIMELINE.brand || th.label;
+  return th;
+}
+
+function drawBackground(t, th, transparent) {
+  ctx.clearRect(0, 0, 1080, 1920);
+  if (transparent) return;
+  ctx.strokeStyle = th.gridColor; ctx.lineWidth = 2;
+  const shift = (t * 18) % 90;
+  for (let x = shift; x < 1080; x += 90) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 1920); ctx.stroke(); }
+  for (let y = shift; y < 1920; y += 90) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1080, y); ctx.stroke(); }
+  for (const s of stars) {
+    const a = 0.22 + 0.6 * Math.abs(Math.sin(t * 1.4 + s.phase));
+    ctx.fillStyle = `rgba(${th.starColor}, ${a.toFixed(3)})`;
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+function renderCaptionChunk(voiceover, ratio, accent) {
+  const words = (voiceover || "").trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return "";
+  const chunkSize = 5;
+  const numChunks = Math.ceil(words.length / chunkSize);
+  const idx = Math.min(numChunks - 1, Math.floor(clamp01(ratio) * numChunks));
+  return words.slice(idx * chunkSize, (idx + 1) * chunkSize)
+    .map((w, i, arr) => i === arr.length - 1 ? `<span class="caption-accent" style="color:${accent}">${w}</span>` : w).join(" ");
+}
+
+function setStepTracker(currentStep, totalSteps) {
+  let html = "";
+  for (let i = 1; i <= totalSteps; i++) {
+    const cls = i === currentStep ? "step-node active" : (i < currentStep ? "step-node done" : "step-node");
+    html += `<div class="${cls}">${i < currentStep ? "✓" : i}</div>`;
+  }
+  document.getElementById("step-tracker").innerHTML = html;
+}
+
+window.__setTime = function(t) {
+  const tl = window.__TIMELINE;
+  const scenes = tl.scenes;
+  if (!scenes || !scenes.length) return;
+  const total = tl.total || 1;
+  const clamped = Math.max(0, Math.min(total - 0.001, t));
+  let active = scenes[0];
+  for (const sc of scenes) { if (clamped >= sc.start && clamped < sc.end) { active = sc; break; } }
+  const dur = Math.max(0.1, active.end - active.start);
+  const lt = clamped - active.start;
+  const ratio = clamp01(lt / dur);
+  const accent = active.accent || "#38BDF8";
+
+  const th = applyTheme(active.theme || tl.theme || "flat-space-explainer", accent, !!tl.transparent);
+  drawBackground(clamped, th, !!tl.transparent);
+  setStepTracker(active.step || 0, tl.total_steps || 5);
+  document.getElementById("tag-pill").textContent = active.tag || "";
+  renderGraphic(active, clamped, lt, accent);
+
+  const card = document.getElementById("copy-card");
+  card.style.transform = `translateY(${((1 - clamp01(lt / 0.42)) * 38).toFixed(1)}px)`;
+  card.style.opacity = clamp01(lt / 0.28).toFixed(3);
+  document.getElementById("title-line").textContent = active.title || "";
+  document.getElementById("highlight-line").textContent = active.highlight || "";
+  document.getElementById("subtitle-line").textContent = active.subtitle || "";
+  document.getElementById("chips-row").innerHTML = (active.chips || []).map((c, idx) => {
+    const ca = clamp01((lt - 0.14 - idx * 0.08) / 0.3);
+    return `<span class="chip" style="opacity:${ca.toFixed(2)}">${c}</span>`;
+  }).join("");
+  document.getElementById("caption-bar").innerHTML = renderCaptionChunk(active.voiceover, ratio, accent);
+  document.getElementById("progress-fill").style.width = `${((clamped / total) * 100).toFixed(2)}%`;
+};
+window.__setTime(0);
+</script>
+</body>
+</html>
