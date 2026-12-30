@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Flat Space Explainer — AI 5 Smart Tips</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1080px;
+    height: 1920px;
+    overflow: hidden;
+    background: #0B1026;
+    font-family: "Hind Siliguri", "Noto Sans Bengali", "Space Grotesk", system-ui, sans-serif;
+    color: #F8FAFC;
+  }
+  #stage {
+    position: relative;
+    width: 1080px;
+    height: 1920px;
+    background:
+      radial-gradient(circle at 22% 18%, rgba(56, 189, 248, 0.22), transparent 44%),
+      radial-gradient(circle at 82% 72%, rgba(245, 158, 11, 0.16), transparent 42%),
+      radial-gradient(circle at 50% 45%, rgba(99, 102, 241, 0.16), transparent 55%),
+      linear-gradient(180deg, #090E22 0%, #0F1736 52%, #080C1C 100%);
+    overflow: hidden;
+  }
+  #bg-canvas {
+    position: absolute;
+    inset: 0;
+    width: 1080px;
+    height: 1920px;
+    z-index: 1;
+  }
+  .top-hud {
+    position: absolute;
+    top: 72px;
+    left: 64px;
+    right: 64px;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .brand-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 24px;
+    border-radius: 999px;
+    background: rgba(15, 23, 54, 0.72);
+    border: 2px solid rgba(148, 163, 184, 0.25);
+    font-family: "Space Grotesk", sans-serif;
+    font-size: 24px;
+    letter-spacing: 0.08em;
+    color: #E2E8F0;
+  }
+  .brand-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #38BDF8;
+    box-shadow: 0 0 18px #38BDF8;
+  }
+  .step-tracker {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .step-node {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "Space Grotesk", sans-serif;
+    font-weight: 700;
+    font-size: 22px;
+    background: rgba(15, 23, 54, 0.75);
+    border: 2px solid rgba(148, 163, 184, 0.28);
+    color: #94A3B8;
+  }
+  .step-node.active {
+    background: var(--accent, #38BDF8);
+    border-color: #FFFFFF;
+    color: #090E22;
+    transform: scale(1.14);
+    box-shadow: 0 0 28px var(--accent, #38BDF8);
+  }
+  .step-node.done {
+    background: #10B981;
+    border-color: #6EE7B7;
+    color: #052E16;
+  }
+  #scene-layer {
+    position: absolute;
+    inset: 170px 64px 250px 64px;
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .tag-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 28px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 2px solid var(--accent, #38BDF8);
+    color: var(--accent, #38BDF8);
+    font-family: "Space Grotesk", "Hind Siliguri", sans-serif;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .graphic-frame {
+    position: relative;
+    width: 760px;
+    height: 760px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .orbit-ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 2.5px dashed rgba(148, 163, 184, 0.28);
+  }
+  .orbit-ring.r1 { width: 680px; height: 680px; }
+  .orbit-ring.r2 { width: 510px; height: 510px; border-style: solid; border-color: rgba(56, 189, 248, 0.22); }
+  .hero-disc {
+    position: relative;
+    width: 390px;
+    height: 390px;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #172554, #0F172A);
+    border: 6px solid var(--accent, #38BDF8);
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55), 0 0 60px rgba(56, 189, 248, 0.22);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 3;
+  }
+  .satellite {
+    position: absolute;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--accent, #38BDF8);
+    border: 4px solid #FFFFFF;
+    box-shadow: 0 0 24px var(--accent, #38BDF8);
+    z-index: 4;
+  }
+  .copy-card {
+    width: 100%;
+    padding: 44px 42px;
+    border-radius: 40px;
+    background: rgba(15, 23, 54, 0.78);
+    border: 2.5px solid rgba(148, 163, 184, 0.22);
+    box-shadow: 0 26px 70px rgba(0, 0, 0, 0.45);
+    text-align: center;
+  }
+  .title-line {
+    font-size: 62px;
+    line-height: 1.18;
+    font-weight: 700;
+    color: #F8FAFC;
+    margin-bottom: 10px;
+  }
+  .highlight-line {
+    font-size: 72px;
+    line-height: 1.16;
+    font-weight: 700;
+    color: var(--accent, #38BDF8);
+    margin-bottom: 20px;
+  }
+  .subtitle-line {
+    font-size: 34px;
+    line-height: 1.4;
+    color: #CBD5E1;
+    font-weight: 500;
+    margin-bottom: 28px;
+  }
+  .chips-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 16px;
+  }
+  .chip {
+    padding: 12px 26px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 2px solid rgba(255, 255, 255, 0.16);
+    font-size: 28px;
+    font-weight: 600;
+    color: #F1F5F9;
+  }
+  .caption-bar {
+    position: absolute;
+    left: 56px;
+    right: 56px;
+    bottom: 92px;
+    z-index: 12;
+    padding: 24px 34px;
+    border-radius: 28px;
+    background: rgba(7, 11, 28, 0.86);
+    border: 2px solid rgba(148, 163, 184, 0.24);
+    text-align: center;
+    font-size: 36px;
+    line-height: 1.4;
+    font-weight: 600;
+    color: #F8FAFC;
+  }
+  .caption-accent {
+    color: var(--accent, #F59E0B);
+    font-weight: 700;
+  }
+  .progress-rail {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 14px;
+    background: rgba(255, 255, 255, 0.08);
+    z-index: 15;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #38BDF8, #818CF8, #F59E0B);
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="bg-canvas" width="1080" height="1920"></canvas>
+
+  <div class="top-hud">
+    <div class="brand-pill">
+      <span class="brand-dot"></span>
+      <span>FLAT SPACE EXPLAINER</span>
+    </div>
+    <div class="step-tracker" id="step-tracker"></div>
+  </div>
+
+  <div id="scene-layer">
+    <div class="tag-pill" id="tag-pill">AI PRODUCTIVITY</div>
+    <div class="graphic-frame">
+      <div class="orbit-ring r1" id="ring1"></div>
+      <div class="orbit-ring r2" id="ring2"></div>
+      <div class="satellite" id="sat1"></div>
+      <div class="satellite" id="sat2" style="width:24px;height:24px;background:#F59E0B;"></div>
+      <div class="hero-disc" id="hero-disc"></div>
+    </div>
+    <div class="copy-card" id="copy-card">
+      <div class="title-line" id="title-line"></div>
+      <div class="highlight-line" id="highlight-line"></div>
+      <div class="subtitle-line" id="subtitle-line"></div>
+      <div class="chips-row" id="chips-row"></div>
+    </div>
+  </div>
+
+  <div class="caption-bar" id="caption-bar"></div>
+  <div class="progress-rail"><div class="progress-fill" id="progress-fill"></div></div>
+</div>
+
+<script>
+const DEFAULT_TIMELINE = {
+  total: 43.5,
+  scenes: [
+    { id: "hook", step: 0, start: 0, end: 5.5, tag: "AI PRODUCTIVITY", title: "মোবাইলে AI দিয়ে সময় বাঁচান", highlight: "৫টি স্মার্ট টিপস", subtitle: "প্রতিদিন ১–২ ঘণ্টা বাঁচানোর সহজ উপায়", voiceover: "প্রতিদিন মোবাইলে কাজ করতে গিয়ে অনেক সময় নষ্ট হচ্ছে? জেনে নিন মোবাইলে এআই ব্যবহার করে সময় বাঁচানোর ৫টি স্মার্ট টিপস।", icon: "orbit", accent: "#38BDF8", chips: ["ভয়েস", "ক্যামেরা", "ইমেইল", "নোটস", "রুটিন"] }
+  ]
+};
+
+window.__TIMELINE = window.__TIMELINE || DEFAULT_TIMELINE;
+window.__TOTAL_DURATION = window.__TIMELINE.total;
+
+const canvas = document.getElementById("bg-canvas");
+const ctx = canvas.getContext("2d");
+
+// Deterministic starfield (zero Math.random)
+const stars = [];
+for (let i = 0; i < 110; i++) {
+  const s1 = Math.sin(i * 12.9898) * 43758.5453;
+  const s2 = Math.sin(i * 78.233) * 19341.1234;
+  const s3 = Math.sin(i * 39.425) * 91234.5678;
+  stars.push({
+    x: (s1 - Math.floor(s1)) * 1080,
+    y: (s2 - Math.floor(s2)) * 1920,
+    r: 1.5 + (s3 - Math.floor(s3)) * 3.2,
+    phase: i * 0.71
+  });
+}
+
+function easeOutBack(x) {
+  const c1 = 1.70158;
+  const c3 = c1 + 1;
+  return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+}
+
+function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+
+function iconSvg(kind, accent, lt) {
+  const pulse = 1 + 0.05 * Math.sin(lt * 5.2);
+  if (kind === "mic") {
+    const h1 = 26 + 22 * Math.abs(Math.sin(lt * 6.0));
+    const h2 = 38 + 28 * Math.abs(Math.sin(lt * 6.0 + 1.2));
+    const h3 = 22 + 20 * Math.abs(Math.sin(lt * 6.0 + 2.4));
+    return `<svg width="210" height="210" viewBox="0 0 210 210" fill="none">
+      <rect x="82" y="34" width="46" height="86" rx="23" fill="${accent}" stroke="#FFFFFF" stroke-width="6"/>
+      <path d="M56 102C56 129 78 150 105 150C132 150 154 129 154 102" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/>
+      <line x1="105" y1="150" x2="105" y2="178" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/>
+      <line x1="76" y1="178" x2="134" y2="178" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/>
+      <rect x="26" y="${105 - h1/2}" width="12" height="${h1}" rx="6" fill="#F8FAFC" opacity="0.85"/>
+      <rect x="44" y="${105 - h2/2}" width="12" height="${h2}" rx="6" fill="${accent}"/>
+      <rect x="154" y="${105 - h2/2}" width="12" height="${h2}" rx="6" fill="${accent}"/>
+      <rect x="172" y="${105 - h3/2}" width="12" height="${h3}" rx="6" fill="#F8FAFC" opacity="0.85"/>
+    </svg>`;
+  }
+  if (kind === "lens") {
+    const scanY = 58 + ((lt * 46) % 94);
+    return `<svg width="210" height="210" viewBox="0 0 210 210" fill="none">
+      <rect x="42" y="42" width="126" height="126" rx="28" fill="#1E293B" stroke="#FFFFFF" stroke-width="6"/>
+      <circle cx="105" cy="105" r="38" fill="${accent}" stroke="#FFFFFF" stroke-width="6"/>
+      <circle cx="105" cy="105" r="14" fill="#0B1026"/>
+      <line x1="48" y1="${scanY}" x2="162" y2="${scanY}" stroke="#38BDF8" stroke-width="7" stroke-linecap="round"/>
+    </svg>`;
+  }
+  if (kind === "mail") {
+    return `<svg width="210" height="210" viewBox="0 0 210 210" fill="none">
+      <rect x="28" y="54" width="154" height="106" rx="20" fill="${accent}" stroke="#FFFFFF" stroke-width="6"/>
+      <path d="M36 66L105 118L174 66" stroke="#090E22" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="164" cy="54" r="22" fill="#F59E0B" stroke="#FFFFFF" stroke-width="5" transform="scale(${pulse})" style="transform-origin:164px 54px"/>
+    </svg>`;
+  }
+  if (kind === "summary") {
+    return `<svg width="210" height="210" viewBox="0 0 210 210" fill="none">
+      <rect x="44" y="30" width="122" height="150" rx="20" fill="#1E293B" stroke="#FFFFFF" stroke-width="6"/>
+      <rect x="66" y="60" width="78" height="16" rx="8" fill="${accent}"/>
+      <rect x="66" y="92" width="60" height="14" rx="7" fill="#CBD5E1"/>
+      <rect x="66" y="120" width="72" height="14" rx="7" fill="#CBD5E1"/>
+      <circle cx="152" cy="148" r="28" fill="#34D399" stroke="#FFFFFF" stroke-width="5"/>
+      <path d="M140 148L149 157L166 138" stroke="#052E16" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>`;
+  }
+  if (kind === "rocket") {
+    const bob = Math.sin(lt * 5.0) * 8;
+    return `<svg width="210" height="210" viewBox="0 0 210 210" fill="none" style="transform:translateY(${bob}px)">
+      <path d="M105 26C138 56 146 104 146 138H64C64 104 72 56 105 26Z" fill="${accent}" stroke="#FFFFFF" stroke-width="6"/>
+      <circle cx="105" cy="94" r="20" fill="#0B1026" stroke="#FFFFFF" stroke-width="5"/>
+      <path d="M64 114L38 144H64V114Z" fill="#F59E0B" stroke="#FFFFFF" stroke-width="5"/>
+      <path d="M146 114L172 144H146V114Z" fill="#F59E0B" stroke="#FFFFFF" stroke-width="5"/>
+      <path d="M88 138L105 184L122 138Z" fill="#FDE047"/>
+    </svg>`;
+  }
+  if (kind === "cta") {
+    return `<svg width="210" height="210" viewBox="0 0 210 210" fill="none" style="transform:scale(${pulse})">
+      <polygon points="105,24 128,76 184,82 142,118 154,174 105,144 56,174 68,118 26,82 82,76" fill="${accent}" stroke="#FFFFFF" stroke-width="6" stroke-linejoin="round"/>
+    </svg>`;
+  }
+  return `<svg width="210" height="210" viewBox="0 0 210 210" fill="none">
+    <rect x="64" y="34" width="82" height="142" rx="18" fill="#1E293B" stroke="#FFFFFF" stroke-width="6"/>
+    <circle cx="105" cy="98" r="26" fill="${accent}" stroke="#FFFFFF" stroke-width="5"/>
+    <path d="M105 78L111 92L125 98L111 104L105 118L99 104L85 98L99 92Z" fill="#FFFFFF"/>
+    <rect x="90" y="152" width="30" height="8" rx="4" fill="#94A3B8"/>
+  </svg>`;
+}
+
+function drawBackground(t, accent) {
+  ctx.clearRect(0, 0, 1080, 1920);
+  // Subtle geometric grid
+  ctx.strokeStyle = "rgba(148, 163, 184, 0.06)";
+  ctx.lineWidth = 2;
+  const shift = (t * 18) % 90;
+  for (let x = shift; x < 1080; x += 90) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 1920); ctx.stroke();
+  }
+  for (let y = shift; y < 1920; y += 90) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1080, y); ctx.stroke();
+  }
+  // Twinkling stars
+  for (const s of stars) {
+    const a = 0.25 + 0.65 * Math.abs(Math.sin(t * 1.4 + s.phase));
+    ctx.fillStyle = `rgba(248, 250, 252, ${a.toFixed(3)})`;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Soft accent orbital arc in background
+  ctx.strokeStyle = accent + "22";
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(540, 720, 480 + 14 * Math.sin(t * 1.2), 0, Math.PI * 2);
+  ctx.stroke();
+}
+
+function renderCaptionChunk(voiceover, ratio, accent) {
+  const words = (voiceover || "").trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return "";
+  const chunkSize = 5;
+  const numChunks = Math.ceil(words.length / chunkSize);
+  const idx = Math.min(numChunks - 1, Math.floor(clamp01(ratio) * numChunks));
+  const slice = words.slice(idx * chunkSize, (idx + 1) * chunkSize);
+  return slice.map((w, i) =>
+    i === slice.length - 1 ? `<span class="caption-accent" style="color:${accent}">${w}</span>` : w
+  ).join(" ");
+}
+
+function setStepTracker(currentStep, accent) {
+  const tracker = document.getElementById("step-tracker");
+  let html = "";
+  for (let i = 1; i <= 5; i++) {
+    const cls = i === currentStep ? "step-node active" : (i < currentStep ? "step-node done" : "step-node");
+    const style = i === currentStep ? `style="--accent:${accent}"` : "";
+    html += `<div class="${cls}" ${style}>${i < currentStep ? "✓" : i}</div>`;
+  }
+  tracker.innerHTML = html;
+}
+
+window.__setTime = function(t) {
+  const tl = window.__TIMELINE;
+  const scenes = tl.scenes;
+  const total = tl.total || 1;
+  const clamped = Math.max(0, Math.min(total - 0.001, t));
+
+  let active = scenes[0];
+  for (const sc of scenes) {
+    if (clamped >= sc.start && clamped < sc.end) { active = sc; break; }
+  }
+  const dur = Math.max(0.1, active.end - active.start);
+  const lt = clamped - active.start;
+  const ratio = clamp01(lt / dur);
+  const enter = easeOutBack(clamp01(lt / 0.55));
+  const accent = active.accent || "#38BDF8";
+
+  document.documentElement.style.setProperty("--accent", accent);
+  drawBackground(clamped, accent);
+  setStepTracker(active.step || 0, accent);
+
+  document.getElementById("tag-pill").textContent = active.tag || "";
+  document.getElementById("tag-pill").style.transform = `translateY(${(1 - clamp01(lt / 0.35)) * -20}px)`;
+  document.getElementById("tag-pill").style.opacity = clamp01(lt / 0.25);
+
+  // Orbiting satellites
+  const ang1 = clamped * 0.9;
+  const ang2 = -clamped * 1.25 + 1.8;
+  const r1 = 340, r2 = 255;
+  const s1 = document.getElementById("sat1");
+  const s2 = document.getElementById("sat2");
+  s1.style.left = `${380 + Math.cos(ang1) * r1 - 17}px`;
+  s1.style.top = `${380 + Math.sin(ang1) * r1 - 17}px`;
+  s2.style.left = `${380 + Math.cos(ang2) * r2 - 12}px`;
+  s2.style.top = `${380 + Math.sin(ang2) * r2 - 12}px`;
+
+  document.getElementById("ring1").style.transform = `rotate(${clamped * 10}deg)`;
+  document.getElementById("ring2").style.transform = `rotate(${-clamped * 16}deg)`;
+
+  const disc = document.getElementById("hero-disc");
+  disc.style.transform = `scale(${Math.max(0.5, enter).toFixed(4)})`;
+  disc.innerHTML = iconSvg(active.icon, accent, lt);
+
+  const card = document.getElementById("copy-card");
+  card.style.transform = `translateY(${((1 - clamp01(lt / 0.45)) * 42).toFixed(2)}px)`;
+  card.style.opacity = clamp01(lt / 0.3).toFixed(3);
+
+  document.getElementById("title-line").textContent = active.title || "";
+  document.getElementById("highlight-line").textContent = active.highlight || "";
+  document.getElementById("subtitle-line").textContent = active.subtitle || "";
+
+  const chipsRow = document.getElementById("chips-row");
+  chipsRow.innerHTML = (active.chips || []).map((c, idx) => {
+    const ca = clamp01((lt - 0.15 - idx * 0.1) / 0.3);
+    return `<span class="chip" style="opacity:${ca.toFixed(2)};transform:translateY(${((1 - ca) * 14).toFixed(1)}px)">${c}</span>`;
+  }).join("");
+
+  document.getElementById("caption-bar").innerHTML = renderCaptionChunk(active.voiceover, ratio, accent);
+  document.getElementById("progress-fill").style.width = `${((clamped / total) * 100).toFixed(2)}%`;
+};
+
+window.__setTime(0);
+</script>
+</body>
+</html>
