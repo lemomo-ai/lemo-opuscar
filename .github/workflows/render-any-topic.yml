@@ -6,6 +6,8 @@ on:
     paths:
       - "projects/ai-mobile-5-tips/script.json"
   workflow_dispatch:
+  issue_comment:
+    types: [created]
 
 permissions:
   contents: read
@@ -13,6 +15,12 @@ permissions:
 jobs:
   render:
     runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'push' ||
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'issue_comment' &&
+       github.event.issue.pull_request == null &&
+       contains(github.event.comment.body, '/render'))
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
@@ -26,6 +34,10 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-noto-core
 
       - name: Render video
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          COVERR_API_KEY: ${{ secrets.COVERR_API_KEY }}
         run: bash projects/ai-mobile-5-tips/render.sh
 
       - name: Upload MP4 & SRT
