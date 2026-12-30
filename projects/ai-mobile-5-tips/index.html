@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Lemo-Opuscar × FFM Video Render</title>
+<title>Lemo-Opuscar Scriptable Renderer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
@@ -37,7 +37,7 @@
     font-family: "Space Grotesk", sans-serif; font-size: 22px; font-weight: 700;
     letter-spacing: 0.08em; color: var(--ink, #F8FAFC);
   }
-  .brand-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--accent, #FF5A1F); box-shadow: 0 0 16px var(--accent, #FF5A1F); }
+  .brand-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--accent, #38BDF8); box-shadow: 0 0 16px var(--accent, #38BDF8); }
   .step-tracker { display: flex; align-items: center; gap: 12px; }
   .step-node {
     width: 48px; height: 48px; border-radius: 50%;
@@ -48,9 +48,9 @@
     color: var(--muted, #94A3B8);
   }
   .step-node.active {
-    background: var(--accent, #FF5A1F); border-color: var(--ink, #FFFFFF);
-    color: var(--accent-ink, #FFFFFF); transform: scale(1.14);
-    box-shadow: 0 0 24px var(--accent, #FF5A1F);
+    background: var(--accent, #38BDF8); border-color: var(--ink, #FFFFFF);
+    color: var(--accent-ink, #090E22); transform: scale(1.14);
+    box-shadow: 0 0 24px var(--accent, #38BDF8);
   }
   .step-node.done { background: #10B981; border-color: #6EE7B7; color: #052E16; }
 
@@ -61,9 +61,9 @@
   .tag-pill {
     display: inline-flex; align-items: center; gap: 10px;
     padding: 12px 30px; border-radius: 999px;
-    background: var(--tag-bg, rgba(255, 255, 255, 0.12));
-    border: 2.5px solid var(--accent, #FF5A1F);
-    color: var(--accent, #FF5A1F);
+    background: var(--tag-bg, rgba(255, 255, 255, 0.10));
+    border: 2.5px solid var(--accent, #38BDF8);
+    color: var(--accent, #38BDF8);
     font-family: "Space Grotesk", "Hind Siliguri", sans-serif;
     font-size: 26px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
   }
@@ -77,10 +77,11 @@
   .hero-disc {
     position: relative; width: 410px; height: 410px; border-radius: 50%;
     background: var(--disc-bg, linear-gradient(145deg, #0A0A0E, #1E293B));
-    border: 6px solid var(--accent, #FF5A1F);
+    border: 6px solid var(--accent, #38BDF8);
     box-shadow: 0 28px 80px rgba(0, 0, 0, 0.45);
     display: flex; align-items: center; justify-content: center; z-index: 3;
   }
+  .hero-disc svg { width: 220px; height: 220px; }
   .mockup-card {
     position: relative; z-index: 4; width: 800px; padding: 38px;
     border-radius: 36px;
@@ -93,6 +94,7 @@
     margin-bottom: 24px; padding-bottom: 18px;
     border-bottom: 2px solid var(--border, rgba(148, 163, 184, 0.2));
   }
+  .mockup-header svg { width: 72px; height: 72px; }
   .mockup-row {
     display: flex; align-items: center; justify-content: space-between;
     padding: 20px 26px; margin-bottom: 16px; border-radius: 22px;
@@ -101,22 +103,22 @@
     font-size: 32px; font-weight: 700; color: var(--ink, #F8FAFC);
   }
   .mockup-row:last-child { margin-bottom: 0; }
-  .toggle-pill { width: 84px; height: 46px; border-radius: 999px; background: var(--accent, #FF5A1F); padding: 6px; display: flex; justify-content: flex-end; }
+  .toggle-pill { width: 84px; height: 46px; border-radius: 999px; background: var(--accent, #38BDF8); padding: 6px; display: flex; justify-content: flex-end; }
   .toggle-knob { width: 34px; height: 34px; border-radius: 50%; background: #FFFFFF; }
   .check-badge {
     width: 46px; height: 46px; border-radius: 14px;
-    background: var(--accent, #FF5A1F); color: var(--accent-ink, #FFFFFF);
+    background: var(--accent, #38BDF8); color: var(--accent-ink, #FFFFFF);
     display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 700;
   }
-  .stat-big { font-family: "Space Grotesk", "Hind Siliguri", sans-serif; font-size: 94px; font-weight: 700; color: var(--accent, #FF5A1F); line-height: 1.05; text-align: center; }
+  .stat-big { font-family: "Space Grotesk", "Hind Siliguri", sans-serif; font-size: 92px; font-weight: 700; color: var(--accent, #38BDF8); line-height: 1.05; text-align: center; }
   .stat-label { font-size: 34px; color: var(--muted, #CBD5E1); text-align: center; margin-top: 10px; font-weight: 600; }
   .bar-track { width: 100%; height: 28px; border-radius: 999px; background: rgba(148,163,184,0.2); overflow: hidden; margin-top: 12px; }
-  .bar-fill { height: 100%; border-radius: 999px; background: var(--accent, #FF5A1F); }
-  .price-tag { font-family: "Space Grotesk", "Hind Siliguri", sans-serif; font-size: 74px; font-weight: 700; color: var(--accent, #FF5A1F); text-align: center; margin: 10px 0 22px; }
+  .bar-fill { height: 100%; border-radius: 999px; background: var(--accent, #38BDF8); }
+  .price-tag { font-family: "Space Grotesk", "Hind Siliguri", sans-serif; font-size: 74px; font-weight: 700; color: var(--accent, #38BDF8); text-align: center; margin: 10px 0 22px; }
   .timeline-item { display: flex; align-items: center; gap: 22px; padding: 18px 0; border-bottom: 2px dashed var(--border, rgba(148,163,184,0.2)); font-size: 31px; font-weight: 700; }
   .timeline-item:last-child { border-bottom: none; }
-  .timeline-dot { width: 32px; height: 32px; border-radius: 50%; background: var(--accent, #FF5A1F); flex-shrink: 0; border: 4px solid #FFF; }
-  .satellite { position: absolute; width: 32px; height: 32px; border-radius: 50%; background: var(--accent, #FF5A1F); border: 4px solid #FFFFFF; z-index: 4; }
+  .timeline-dot { width: 32px; height: 32px; border-radius: 50%; background: var(--accent, #38BDF8); flex-shrink: 0; border: 4px solid #FFF; }
+  .satellite { position: absolute; width: 32px; height: 32px; border-radius: 50%; background: var(--accent, #38BDF8); border: 4px solid #FFFFFF; z-index: 4; }
   .copy-card {
     width: 100%; padding: 40px 38px; border-radius: 40px;
     background: var(--card-bg, rgba(15, 23, 54, 0.84));
@@ -124,7 +126,7 @@
     box-shadow: 0 26px 70px rgba(0, 0, 0, 0.35); text-align: center;
   }
   .title-line { font-size: 58px; line-height: 1.18; font-weight: 700; color: var(--ink, #F8FAFC); margin-bottom: 8px; }
-  .highlight-line { font-size: 68px; line-height: 1.16; font-weight: 700; color: var(--accent, #FF5A1F); margin-bottom: 16px; }
+  .highlight-line { font-size: 68px; line-height: 1.16; font-weight: 700; color: var(--accent, #38BDF8); margin-bottom: 16px; }
   .subtitle-line { font-size: 33px; line-height: 1.38; color: var(--muted, #CBD5E1); font-weight: 500; margin-bottom: 22px; }
   .chips-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
   .chip { padding: 10px 24px; border-radius: 999px; background: var(--row-bg, rgba(255, 255, 255, 0.08)); border: 2px solid var(--border, rgba(255, 255, 255, 0.16)); font-size: 27px; font-weight: 600; color: var(--ink, #F1F5F9); }
@@ -135,20 +137,20 @@
     border: 2px solid var(--border, rgba(148, 163, 184, 0.24));
     text-align: center; font-size: 36px; line-height: 1.4; font-weight: 600; color: var(--cap-ink, #F8FAFC);
   }
-  .caption-accent { color: var(--accent, #FF5A1F); font-weight: 700; }
+  .caption-accent { color: var(--accent, #38BDF8); font-weight: 700; }
   .progress-rail { position: absolute; left: 0; right: 0; bottom: 0; height: 14px; background: rgba(255,255,255,0.12); z-index: 15; }
-  .progress-fill { height: 100%; width: 0%; background: var(--accent, #FF5A1F); }
+  .progress-fill { height: 100%; width: 0%; background: var(--accent, #38BDF8); }
 </style>
 </head>
 <body>
 <div id="stage">
   <canvas id="bg-canvas" width="1080" height="1920"></canvas>
   <div class="top-hud">
-    <div class="brand-pill"><span class="brand-dot"></span><span id="brand-label">EXPLAINER ORANGE</span></div>
+    <div class="brand-pill"><span class="brand-dot"></span><span id="brand-label"></span></div>
     <div class="step-tracker" id="step-tracker"></div>
   </div>
   <div id="scene-layer">
-    <div class="tag-pill" id="tag-pill">EUROPE TOUR</div>
+    <div class="tag-pill" id="tag-pill"></div>
     <div class="graphic-frame" id="graphic-frame"></div>
     <div class="copy-card" id="copy-card">
       <div class="title-line" id="title-line"></div>
@@ -169,7 +171,7 @@ const THEMES = {
   "cyber_neon": { label: "CYBER NEON", bg: "#070B14", ink: "#F8FAFC", muted: "#94A3B8", accentInk: "#04131D", cardBg: "rgba(12,18,34,0.88)", rowBg: "rgba(34,211,238,0.08)", border: "rgba(34,211,238,0.35)", capBg: "rgba(4,9,18,0.9)", capInk: "#F8FAFC", stageBg: "radial-gradient(circle at 20% 25%,rgba(236,72,153,0.2),transparent 42%),radial-gradient(circle at 82% 70%,rgba(34,211,238,0.22),transparent 42%),#070B14", discBg: "linear-gradient(145deg,#0F172A,#1E1B4B)", stockOverlay: "rgba(7,11,20,0.50)", starColor: "34,211,238", gridColor: "rgba(34,211,238,0.07)" }
 };
 
-window.__TIMELINE = window.__TIMELINE || { theme: "explainer_orange", transparent: false, total: 10, scenes: [] };
+window.__TIMELINE = window.__TIMELINE || { theme: "flat-space-explainer", transparent: false, total: 10, scenes: [] };
 window.__TOTAL_DURATION = window.__TIMELINE.total;
 
 const canvas = document.getElementById("bg-canvas");
@@ -183,148 +185,97 @@ for (let i = 0; i < 90; i++) {
 function clamp01(v) { return Math.max(0, Math.min(1, v)); }
 function easeOutBack(x) { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
 
-function iconSvg(kind, accent, lt) {
-  const pulse = 1 + 0.05 * Math.sin(lt * 5.2);
-  const bob = Math.sin(lt * 4.5) * 8;
-  switch (kind) {
-    case "plane":
-    case "flight":
-      return `<svg width="230" height="230" viewBox="0 0 230 230" fill="none" style="transform:translate(${Math.sin(lt*2.5)*10}px,${bob}px) rotate(-18deg)">
-        <path d="M26 122L204 82L152 138L130 190L106 138L62 156L48 142L72 126L26 122Z" fill="${accent}" stroke="#FFF" stroke-width="6" stroke-linejoin="round"/>
-        <path d="M98 112L86 58L112 52L138 102" fill="#FFF" opacity="0.9"/>
-      </svg>`;
-    case "visa":
-    case "passport":
-      return `<svg width="220" height="220" viewBox="0 0 220 220" fill="none" style="transform:scale(${pulse})">
-        <rect x="46" y="24" width="128" height="172" rx="18" fill="${accent}" stroke="#FFF" stroke-width="6"/>
-        <circle cx="110" cy="96" r="34" stroke="#FFF" stroke-width="5" fill="none"/>
-        <ellipse cx="110" cy="96" rx="16" ry="34" stroke="#FFF" stroke-width="4" fill="none"/>
-        <line x1="76" y1="96" x2="144" y2="96" stroke="#FFF" stroke-width="4"/>
-        <rect x="74" y="148" width="72" height="14" rx="7" fill="#FFF"/>
-        <circle cx="158" cy="158" r="26" fill="#10B981" stroke="#FFF" stroke-width="5"/>
-        <path d="M147 158L155 166L170 150" stroke="#FFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>`;
-    case "ticket":
-      return `<svg width="230" height="230" viewBox="0 0 230 230" fill="none" style="transform:rotate(-8deg) scale(${pulse})">
-        <path d="M26 70H204V98C190 98 182 106 182 115C182 124 190 132 204 132V160H26V132C40 132 48 124 48 115C48 106 40 98 26 98V70Z" fill="${accent}" stroke="#FFF" stroke-width="6" stroke-linejoin="round"/>
-        <line x1="88" y1="74" x2="88" y2="156" stroke="#FFF" stroke-width="5" stroke-dasharray="10 8"/>
-        <rect x="108" y="96" width="60" height="12" rx="6" fill="#FFF"/>
-        <rect x="108" y="120" width="42" height="12" rx="6" fill="#FFF" opacity="0.8"/>
-      </svg>`;
-    case "eiffel":
-      return `<svg width="220" height="220" viewBox="0 0 220 220" fill="none" style="transform:translateY(${bob*0.5}px)">
-        <path d="M110 18L116 68L134 132L170 194H138L124 160H96L82 194H50L86 132L104 68L110 18Z" fill="${accent}" stroke="#FFF" stroke-width="6" stroke-linejoin="round"/>
-        <rect x="86" y="114" width="48" height="12" rx="4" fill="#FFF"/>
-        <rect x="96" y="72" width="28" height="10" rx="4" fill="#FFF"/>
-      </svg>`;
-    case "colosseum":
-      return `<svg width="230" height="230" viewBox="0 0 230 230" fill="none" style="transform:scale(${pulse})">
-        <path d="M28 176V96L88 62L144 82L202 104V176H28Z" fill="${accent}" stroke="#FFF" stroke-width="6" stroke-linejoin="round"/>
-        <rect x="52" y="126" width="20" height="32" rx="10" fill="#0B1026"/>
-        <rect x="86" y="126" width="20" height="32" rx="10" fill="#0B1026"/>
-        <rect x="120" y="126" width="20" height="32" rx="10" fill="#0B1026"/>
-        <rect x="154" y="126" width="20" height="32" rx="10" fill="#0B1026"/>
-      </svg>`;
-    case "mountain":
-      return `<svg width="230" height="230" viewBox="0 0 230 230" fill="none">
-        <circle cx="164" cy="64" r="24" fill="#FDE047" opacity="0.9"/>
-        <path d="M22 178L94 64L142 142L166 106L210 178H22Z" fill="${accent}" stroke="#FFF" stroke-width="6" stroke-linejoin="round"/>
-        <path d="M74 96L94 64L114 96L102 104L94 94L84 104L74 96Z" fill="#FFF"/>
-      </svg>`;
-    case "hotel":
-      return `<svg width="220" height="220" viewBox="0 0 220 220" fill="none">
-        <rect x="44" y="38" width="132" height="154" rx="14" fill="${accent}" stroke="#FFF" stroke-width="6"/>
-        <rect x="66" y="64" width="24" height="24" rx="4" fill="#FFF"/><rect x="100" y="64" width="24" height="24" rx="4" fill="#FFF"/><rect x="134" y="64" width="24" height="24" rx="4" fill="#FFF"/>
-        <rect x="66" y="102" width="24" height="24" rx="4" fill="#FFF"/><rect x="100" y="102" width="24" height="24" rx="4" fill="#FFF"/><rect x="134" y="102" width="24" height="24" rx="4" fill="#FFF"/>
-        <rect x="92" y="148" width="36" height="44" rx="6" fill="#0B1026"/>
-      </svg>`;
-    case "github":
-      return `<svg width="220" height="220" viewBox="0 0 24 24" fill="#FFFFFF" style="transform:scale(${pulse})"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg>`;
-    case "video_editor":
-      return `<svg width="230" height="230" viewBox="0 0 230 230" fill="none">
-        <rect x="26" y="42" width="178" height="106" rx="18" fill="#1E293B" stroke="#FFF" stroke-width="6"/>
-        <polygon points="100,72 100,118 142,95" fill="${accent}"/>
-        <rect x="26" y="164" width="178" height="32" rx="10" fill="#0F172A" stroke="#FFF" stroke-width="4"/>
-        <rect x="36" y="172" width="60" height="16" rx="6" fill="${accent}"/>
-        <rect x="104" y="172" width="54" height="16" rx="6" fill="#38BDF8"/>
-        <line x1="${60 + ((lt * 36) % 110)}" y1="158" x2="${60 + ((lt * 36) % 110)}" y2="202" stroke="#FDE047" stroke-width="5"/>
-      </svg>`;
-    case "mic":
-      return `<svg width="200" height="200" viewBox="0 0 200 200" fill="none"><rect x="77" y="30" width="46" height="84" rx="23" fill="${accent}" stroke="#FFF" stroke-width="6"/><path d="M52 98C52 125 74 146 100 146C126 146 148 125 148 98" stroke="#FFF" stroke-width="8" stroke-linecap="round"/><line x1="100" y1="146" x2="100" y2="174" stroke="#FFF" stroke-width="8" stroke-linecap="round"/></svg>`;
-    default:
-      return `<svg width="210" height="210" viewBox="0 0 210 210" fill="none" style="transform:scale(${pulse})"><polygon points="105,22 128,74 184,80 142,116 154,172 105,142 56,172 68,116 26,80 82,74" fill="${accent}" stroke="#FFF" stroke-width="6" stroke-linejoin="round"/></svg>`;
+function getSceneSvg(active, accent) {
+  if (active.svg && typeof active.svg === "string" && active.svg.trim().length > 0) {
+    return active.svg;
   }
+  return `<svg viewBox="0 0 100 100" fill="none"><circle cx="50" cy="50" r="34" stroke="${accent}" stroke-width="8"/><circle cx="50" cy="50" r="12" fill="${accent}"/></svg>`;
 }
 
 function renderGraphic(active, clamped, lt, accent) {
-  const layout = active.layout || "orbit";
   const frame = document.getElementById("graphic-frame");
-  const items = active.chips || ["Item 1", "Item 2", "Item 3"];
+  const enter = easeOutBack(clamp01(lt / 0.52));
+
+  // 100% Scriptable foreground UI card HTML from script.json
+  if (active.ui_html && typeof active.ui_html === "string" && active.ui_html.trim().length > 0) {
+    frame.innerHTML = `<div class="mockup-card" style="transform:scale(${Math.max(0.85, enter).toFixed(4)})">${active.ui_html}</div>`;
+    return;
+  }
+
+  const layout = active.layout || "orbit";
+  const items = active.chips || [];
+  const svgMarkup = getSceneSvg(active, accent);
 
   if (layout === "toggle") {
-    frame.innerHTML = `<div class="mockup-card">${active.icon ? `<div class="mockup-header"><span style="font-size:30px;font-weight:700">${active.tag || ""}</span><div style="width:76px;height:76px">${iconSvg(active.icon, accent, lt).replace(/width="\d+"/g,'width="76"').replace(/height="\d+"/g,'height="76"')}</div></div>` : ""}${items.slice(0, 3).map((it, i) => {
-      const a = clamp01((lt - i * 0.14) / 0.35);
-      return `<div class="mockup-row" style="opacity:${a};transform:translateX(${(1 - a) * -28}px)"><span>${it}</span><div class="toggle-pill"><div class="toggle-knob"></div></div></div>`;
-    }).join("")}</div>`;
+    frame.innerHTML = `<div class="mockup-card">
+      <div class="mockup-header"><span style="font-size:30px;font-weight:700">${active.tag || ""}</span><div>${svgMarkup}</div></div>
+      ${items.map((it, i) => {
+        const a = clamp01((lt - i * 0.14) / 0.35);
+        return `<div class="mockup-row" style="opacity:${a};transform:translateX(${(1 - a) * -28}px)"><span>${it}</span><div class="toggle-pill"><div class="toggle-knob"></div></div></div>`;
+      }).join("")}
+    </div>`;
     return;
   }
   if (layout === "checklist") {
-    frame.innerHTML = `<div class="mockup-card">${active.icon ? `<div class="mockup-header"><span style="font-size:30px;font-weight:700">${active.tag || ""}</span><div style="width:76px;height:76px">${iconSvg(active.icon, accent, lt).replace(/width="\d+"/g,'width="76"').replace(/height="\d+"/g,'height="76"')}</div></div>` : ""}${items.slice(0, 3).map((it, i) => {
-      const a = clamp01((lt - i * 0.16) / 0.35);
-      return `<div class="mockup-row" style="opacity:${a};transform:translateY(${(1 - a) * 24}px)"><span>${it}</span><div class="check-badge">✓</div></div>`;
-    }).join("")}</div>`;
+    frame.innerHTML = `<div class="mockup-card">
+      <div class="mockup-header"><span style="font-size:30px;font-weight:700">${active.tag || ""}</span><div>${svgMarkup}</div></div>
+      ${items.map((it, i) => {
+        const a = clamp01((lt - i * 0.16) / 0.35);
+        return `<div class="mockup-row" style="opacity:${a};transform:translateY(${(1 - a) * 24}px)"><span>${it}</span><div class="check-badge">✓</div></div>`;
+      }).join("")}
+    </div>`;
     return;
   }
   if (layout === "pricing-card") {
     frame.innerHTML = `<div class="mockup-card" style="text-align:center">
-      <div style="width:120px;height:120px;margin:0 auto 10px">${iconSvg(active.icon || "ticket", accent, lt).replace(/width="\d+"/g,'width="120"').replace(/height="\d+"/g,'height="120"')}</div>
-      <div style="font-size:30px;font-weight:700;opacity:0.85">${active.price_label || "SPECIAL PACKAGE"}</div>
-      <div class="price-tag">${active.price || "৳১,৯৯,৯৯৯"}</div>
-      ${items.slice(0, 3).map(it => `<div class="mockup-row"><span>${it}</span><div class="check-badge">✓</div></div>`).join("")}
+      <div style="width:120px;height:120px;margin:0 auto 10px">${svgMarkup}</div>
+      <div style="font-size:30px;font-weight:700;opacity:0.85">${active.price_label || ""}</div>
+      <div class="price-tag">${active.price || ""}</div>
+      ${items.map(it => `<div class="mockup-row"><span>${it}</span><div class="check-badge">✓</div></div>`).join("")}
     </div>`;
     return;
   }
   if (layout === "stat-card") {
     frame.innerHTML = `<div class="mockup-card" style="text-align:center">
-      <div style="width:130px;height:130px;margin:0 auto 18px">${iconSvg(active.icon || "plane", accent, lt).replace(/width="\d+"/g,'width="130"').replace(/height="\d+"/g,'height="130"')}</div>
-      <div class="stat-big">${active.stat_value || "7D / 6N"}</div>
-      <div class="stat-label">${active.stat_label || active.subtitle || ""}</div>
+      <div style="width:130px;height:130px;margin:0 auto 18px">${svgMarkup}</div>
+      <div class="stat-big">${active.stat_value || ""}</div>
+      <div class="stat-label">${active.stat_label || ""}</div>
     </div>`;
     return;
   }
   if (layout === "bar-chart") {
-    const bars = active.bars || items.slice(0, 3).map((l, i) => ({ label: l, value: 92 - i * 14 }));
+    const bars = active.bars || [];
     frame.innerHTML = `<div class="mockup-card">${bars.map((b, i) => {
-      const p = clamp01((lt - i * 0.14) / 0.55) * (b.value || 80);
-      return `<div style="margin-bottom:26px"><div style="display:flex;justify-content:space-between;font-size:30px;font-weight:700"><span>${b.label}</span><span style="color:${accent}">${Math.round(p)}%</span></div><div class="bar-track"><div class="bar-fill" style="width:${p.toFixed(1)}%"></div></div></div>`;
+      const p = clamp01((lt - i * 0.14) / 0.55) * (b.value || 0);
+      return `<div style="margin-bottom:26px"><div style="display:flex;justify-content:space-between;font-size:30px;font-weight:700"><span>${b.label || ""}</span><span style="color:${accent}">${Math.round(p)}%</span></div><div class="bar-track"><div class="bar-fill" style="width:${p.toFixed(1)}%"></div></div></div>`;
     }).join("")}</div>`;
     return;
   }
   if (layout === "timeline") {
-    frame.innerHTML = `<div class="mockup-card">${items.slice(0, 4).map((it, i) => {
+    frame.innerHTML = `<div class="mockup-card">${items.map((it, i) => {
       const a = clamp01((lt - i * 0.15) / 0.35);
       return `<div class="timeline-item" style="opacity:${a};transform:translateX(${(1 - a) * -22}px)"><div class="timeline-dot"></div><span>${it}</span></div>`;
     }).join("")}</div>`;
     return;
   }
-  const enter = easeOutBack(clamp01(lt / 0.55));
+
   const ang1 = clamped * 0.9, ang2 = -clamped * 1.25 + 1.8;
   frame.innerHTML = `
     <div class="orbit-ring r1" style="transform:rotate(${clamped * 10}deg)"></div>
     <div class="orbit-ring r2" style="transform:rotate(${-clamped * 16}deg)"></div>
     <div class="satellite" style="left:${430 + Math.cos(ang1) * 325 - 16}px;top:${370 + Math.sin(ang1) * 325 - 16}px"></div>
     <div class="satellite" style="width:24px;height:24px;background:#F59E0B;left:${430 + Math.cos(ang2) * 245 - 12}px;top:${370 + Math.sin(ang2) * 245 - 12}px"></div>
-    <div class="hero-disc" style="transform:scale(${Math.max(0.5, enter).toFixed(4)})">${iconSvg(active.icon, accent, lt)}</div>`;
+    <div class="hero-disc" style="transform:scale(${Math.max(0.5, enter).toFixed(4)})">${svgMarkup}</div>`;
 }
 
 function applyTheme(name, accent, transparent) {
-  const th = THEMES[name] || THEMES["explainer_orange"];
+  const th = THEMES[name] || THEMES["flat-space-explainer"];
   document.body.classList.toggle("has-stock", !!transparent);
   const root = document.documentElement.style;
   root.setProperty("--bg", th.bg);
   root.setProperty("--ink", transparent ? "#FFFFFF" : th.ink);
   root.setProperty("--muted", transparent ? "#E2E8F0" : th.muted);
-  root.setProperty("--accent", accent || "#FF5A1F");
+  root.setProperty("--accent", accent || "#38BDF8");
   root.setProperty("--accent-ink", th.accentInk);
   root.setProperty("--card-bg", transparent ? "rgba(10,14,26,0.78)" : th.cardBg);
   root.setProperty("--row-bg", transparent ? "rgba(255,255,255,0.12)" : th.rowBg);
@@ -334,15 +285,14 @@ function applyTheme(name, accent, transparent) {
   root.setProperty("--stage-bg", th.stageBg);
   root.setProperty("--disc-bg", th.discBg);
   root.setProperty("--stock-overlay", th.stockOverlay);
-  document.getElementById("brand-label").textContent = th.label;
+  document.getElementById("brand-label").textContent = window.__TIMELINE.brand || th.label;
   return th;
 }
 
 function drawBackground(t, th, transparent) {
   ctx.clearRect(0, 0, 1080, 1920);
   if (transparent) return;
-  ctx.strokeStyle = th.gridColor;
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = th.gridColor; ctx.lineWidth = 2;
   const shift = (t * 18) % 90;
   for (let x = shift; x < 1080; x += 90) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 1920); ctx.stroke(); }
   for (let y = shift; y < 1920; y += 90) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1080, y); ctx.stroke(); }
@@ -363,9 +313,9 @@ function renderCaptionChunk(voiceover, ratio, accent) {
     .map((w, i, arr) => i === arr.length - 1 ? `<span class="caption-accent" style="color:${accent}">${w}</span>` : w).join(" ");
 }
 
-function setStepTracker(currentStep) {
+function setStepTracker(currentStep, totalSteps) {
   let html = "";
-  for (let i = 1; i <= 5; i++) {
+  for (let i = 1; i <= totalSteps; i++) {
     const cls = i === currentStep ? "step-node active" : (i < currentStep ? "step-node done" : "step-node");
     html += `<div class="${cls}">${i < currentStep ? "✓" : i}</div>`;
   }
@@ -383,11 +333,11 @@ window.__setTime = function(t) {
   const dur = Math.max(0.1, active.end - active.start);
   const lt = clamped - active.start;
   const ratio = clamp01(lt / dur);
-  const accent = active.accent || "#FF5A1F";
+  const accent = active.accent || "#38BDF8";
 
-  const th = applyTheme(active.theme || tl.theme || "explainer_orange", accent, !!tl.transparent);
+  const th = applyTheme(active.theme || tl.theme || "flat-space-explainer", accent, !!tl.transparent);
   drawBackground(clamped, th, !!tl.transparent);
-  setStepTracker(active.step || 0);
+  setStepTracker(active.step || 0, tl.total_steps || 5);
   document.getElementById("tag-pill").textContent = active.tag || "";
   renderGraphic(active, clamped, lt, accent);
 

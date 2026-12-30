@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
-Lemo-Opuscar × FFM Video Render Pipeline (v2 — Single-Voice Fix + Multi-Query Stock)
+Lemo-Opuscar Scriptable Video Renderer
 
-Fixes:
-1. Single-call Gemini TTS: sends the ENTIRE script in ONE request so the speaker
-   voice NEVER switches mid-video, then aligns scene timings proportionally by
-   character/word count.
-2. Multi-query Pixabay/Coverr stock video fetcher with explicit logging.
-3. Supports 7 foreground UI card layouts and 11 topic-matched inline SVG icons.
+100% data-driven from script.json:
+- Inline SVG (`scene.svg`) and foreground UI card (`scene.ui_html` or `scene.layout`)
+- Scriptable stock queries (`stock_queries` or `stock_query`) via Pixabay -> Coverr
+- Single-take Gemini TTS (one consistent speaker voice) -> single-take Edge TTS fallback
+- Pure-Python ambient BGM + UI SFX (whoosh / pop / chime)
+- Arabic-free Bengali SRT captions directly from script.json
 """
 
 import argparse
@@ -76,19 +76,21 @@ def write_bengali_srt(scenes: list[dict], srt_path: Path) -> None:
     srt_path.write_text("\n".join(lines), encoding="utf-8")
 
 
-def fetch_stock_video(primary_query: str, out_mp4: Path) -> bool:
-    """Try Pixabay Videos API -> Coverr API with multi-query fallback & logs."""
+def fetch_stock_video(queries: list[str], out_mp4: Path) -> bool:
+    """Fetch background MP4 from script-provided queries via Pixabay -> Coverr."""
     pixabay_key = os.getenv("PIXABAY_API_KEY", "").strip()
     coverr_key = os.getenv("COVERR_API_KEY", "").strip()
-    print(f"[stock] Keys present: PIXABAY={'YES' if pixabay_key else 'NO'}, COVERR={'YES' if coverr_key else 'NO'}")
-    bad_words = ("subscribe", "outro", "green screen", "chroma")
-    queries = [primary_query, "europe travel", "airplane sky", "paris eiffel tower", "mountains nature"]
+    clean_queries = [q.strip() for q in queries if q and q.strip()]
+    print(f"[stock] Keys: PIXABAY={'YES' if pixabay_key else 'NO'}, COVERR={'YES' if coverr_key else 'NO'}, queries={clean_queries}")
+    if not clean_queries or (not pixabay_key and not coverr_key):
+        return False
 
+    bad_words = ("subscribe", "outro", "green screen", "chroma")
     if pixabay_key:
-        for q in queries:
+        for q in clean_queries:
             try:
                 url = f"https://pixabay.com/api/videos/?key={urllib.parse.quote(pixabay_key)}&q={urllib.parse.quote(q)}&per_page=8"
-                req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 lemo-opuscar/2.0"})
+                req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 lemo-opuscar/3.0"})
                 with urllib.request.urlopen(req, timeout=20) as resp:
                     data = json.loads(resp.read().decode("utf-8"))
                 hits = data.get("hits", [])
@@ -110,7 +112,7 @@ def fetch_stock_video(primary_query: str, out_mp4: Path) -> bool:
                 print(f"[stock] Pixabay error q='{q}': {exc}", file=sys.stderr)
 
     if coverr_key:
-        for q in queries:
+        for q in clean_queries:
             try:
                 url = f"https://api.coverr.co/videos?query={urllib.parse.quote(q)}&page_size=6"
                 req = urllib.request.Request(url, headers={"Authorization": f"Bearer {coverr_key}", "User-Agent": "Mozilla/5.0"})
@@ -134,10 +136,9 @@ def fetch_stock_video(primary_query: str, out_mp4: Path) -> bool:
 
 
 def generate_gemini_tts_single_take(full_text: str, voice_name: str, style_prompt: str, out_wav: Path) -> bool:
-    """Generate ENTIRE narration in ONE Gemini TTS call so voice NEVER changes."""
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
-        print("[tts] GEMINI_API_KEY not set; skipping Gemini TTS")
+        print("[tts] GEMINI_API_KEY not set")
         return False
 
     model = os.getenv("GEMINI_TTS_MODEL", "gemini-2.5-flash-preview-tts").strip()
@@ -145,7 +146,7 @@ def generate_gemini_tts_single_take(full_text: str, voice_name: str, style_promp
     prompt_text = (
         f"{style_prompt.strip()}\n"
         f"IMPORTANT: Keep ONE single consistent speaker voice from start to finish.\n\n"
-        f"Read aloud in natural Bengali:\n{full_text}"
+        f"Read aloud:\n{full_text}"
     )
     payload = {
         "contents": [{"parts": [{"text": prompt_text}]}],
@@ -218,7 +219,6 @@ def build_voice_track(scenes: list[dict], edge_voice: str, gemini_voice: str, vo
         allocate_scene_timings(scenes, total)
         return round(total, 3)
 
-    # 1. Single-take Gemini TTS (100% consistent voice!)
     raw_gem = vo_dir / "full_gemini.wav"
     try:
         if generate_gemini_tts_single_take(full_text, gemini_voice, voice_style, raw_gem):
@@ -235,7 +235,6 @@ def build_voice_track(scenes: list[dict], edge_voice: str, gemini_voice: str, vo
     except Exception as exc:
         print(f"[tts] Gemini single-take failed: {exc}", file=sys.stderr)
 
-    # 2. Single-take Edge TTS fallback (also 100% consistent voice!)
     raw_mp3 = vo_dir / "full_edge.mp3"
     try:
         asyncio.run(generate_edge_tts(full_text.replace("\n\n", " ... "), edge_voice, raw_mp3))
@@ -350,7 +349,7 @@ def render_frames_to_video(timeline: dict, width: int, height: int, fps: int, ou
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Lemo-Opuscar × FFM Video Render v2")
+    parser = argparse.ArgumentParser(description="Lemo-Opuscar Scriptable Video Renderer")
     parser.add_argument("--skip-tts", action="store_true")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
@@ -363,12 +362,19 @@ def main() -> None:
     width = int(config.get("width", 1080))
     height = int(config.get("height", 1920))
     fps = int(config.get("fps", 30))
-    theme = os.getenv("VIDEO_THEME", config.get("theme") or "explainer_orange")
+    theme = os.getenv("VIDEO_THEME", config.get("theme") or "flat-space-explainer")
     edge_voice = os.getenv("EDGE_VOICE", config.get("edge_voice", "bn-BD-PradeepNeural"))
     gemini_voice = os.getenv("GEMINI_VOICE", config.get("gemini_voice", "Puck"))
-    voice_style = config.get("voice_style", "Speak naturally like a warm, friendly Bangladeshi content creator.")
-    use_stock = bool(config.get("use_stock_video", True))
-    stock_query = config.get("stock_query", "europe travel aerial scenic")
+    voice_style = config.get("voice_style", "Speak naturally in one consistent voice.")
+    use_stock = bool(config.get("use_stock_video", False))
+
+    raw_queries = config.get("stock_queries")
+    if isinstance(raw_queries, list):
+        stock_queries = [str(q) for q in raw_queries]
+    elif config.get("stock_query"):
+        stock_queries = [str(config["stock_query"])]
+    else:
+        stock_queries = []
 
     voice_wav = WORK_DIR / "voice.wav"
     bed_wav = WORK_DIR / "bed.wav"
@@ -380,17 +386,24 @@ def main() -> None:
         total = build_voice_track(scenes, edge_voice, gemini_voice, voice_style, voice_wav, skip_tts=True)
         synthesize_audio_bed(scenes, total, bed_wav)
         write_bengali_srt(scenes, final_srt)
-        print(f"[self-test OK] theme={theme}, single_take=true, total={total:.2f}s, srt={final_srt.stat().st_size}B")
+        print(f"[self-test OK] theme={theme}, total={total:.2f}s, srt={final_srt.stat().st_size}B")
         return
 
     stock_mp4: Path | None = None
-    if use_stock:
+    if use_stock and stock_queries:
         candidate = WORK_DIR / "stock_bg.mp4"
-        if fetch_stock_video(stock_query, candidate):
+        if fetch_stock_video(stock_queries, candidate):
             stock_mp4 = candidate
 
     total = build_voice_track(scenes, edge_voice, gemini_voice, voice_style, voice_wav, skip_tts=args.skip_tts)
-    timeline = {"theme": theme, "transparent": stock_mp4 is not None, "total": total, "scenes": scenes}
+    timeline = {
+        "theme": theme,
+        "brand": config.get("brand", ""),
+        "total_steps": int(config.get("total_steps", 5)),
+        "transparent": stock_mp4 is not None,
+        "total": total,
+        "scenes": scenes,
+    }
     (OUT_DIR / "timeline.json").write_text(json.dumps(timeline, ensure_ascii=False, indent=2), encoding="utf-8")
     write_bengali_srt(scenes, final_srt)
 
