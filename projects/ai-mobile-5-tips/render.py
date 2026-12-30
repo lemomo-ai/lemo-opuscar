@@ -3,16 +3,18 @@
 Lemo-Opuscar × FFM Video Render Pipeline
 
 Features:
-- Themes: flat-space-explainer, explainer_orange, kinetic_yellow_black, cyber_neon
-- Smart stock video (Pixabay Videos API -> Coverr API -> pure animated canvas fallback)
-- Voiceover: edge-tts (bn-BD-PradeepNeural, +5%, +1Hz) with optional Gemini TTS hook
-- Procedural ambient BGM + beat-synced UI SFX (whoosh / pop / chime) in pure Python
+- Natural Voiceover: Gemini TTS (gemini-2.5-flash-preview-tts) via GEMINI_API_KEY
+  with expressive style prompt -> automatic fallback to tuned edge-tts
+- Scriptable Background: Pixabay Videos API -> Coverr API -> animated canvas
+- 4 Themes: flat-space-explainer, explainer_orange, kinetic_yellow_black, cyber_neon
+- Procedural ambient BGM + UI transition SFX (whoosh / pop / chime) in pure Python
 - Arabic-free Bengali SRT captions written straight from script.json
 - Deterministic 30 fps headless Chromium (Playwright) frame capture -> FFmpeg mux
 """
 
 import argparse
 import asyncio
+import base64
 import json
 import math
 import os
@@ -84,34 +86,34 @@ def fetch_stock_video(query: str, out_mp4: Path) -> bool:
 
     if pixabay_key:
         try:
-            url = f"https://pixabay.com/api/videos/?key={urllib.parse.quote(pixabay_key)}&q={urllib.parse.quote(query)}&per_page=6"
+            url = f"https://pixabay.com/api/videos/?key={urllib.parse.quote(pixabay_key)}&q={urllib.parse.quote(query)}&per_page=8"
             req = urllib.request.Request(url, headers={"User-Agent": "lemo-opuscar-ffm/1.0"})
-            with urllib.request.urlopen(req, timeout=15) as resp:
+            with urllib.request.urlopen(req, timeout=20) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
             for hit in data.get("hits", []):
                 tags = (hit.get("tags") or "").lower()
                 if any(b in tags for b in bad_words):
                     continue
                 vids = hit.get("videos") or {}
-                mp4_url = (vids.get("medium") or vids.get("small") or {}).get("url")
+                mp4_url = (vids.get("large") or vids.get("medium") or vids.get("small") or {}).get("url")
                 if mp4_url:
                     urllib.request.urlretrieve(mp4_url, out_mp4)
-                    if out_mp4.exists() and out_mp4.stat().st_size > 50_000:
+                    if out_mp4.exists() and out_mp4.stat().st_size > 80_000:
                         return True
         except Exception as exc:
             print(f"[stock] Pixabay fallback: {exc}", file=sys.stderr)
 
     if coverr_key:
         try:
-            url = f"https://api.coverr.co/videos?query={urllib.parse.quote(query)}&page_size=5"
+            url = f"https://api.coverr.co/videos?query={urllib.parse.quote(query)}&page_size=6"
             req = urllib.request.Request(url, headers={"Authorization": f"Bearer {coverr_key}", "User-Agent": "lemo-opuscar-ffm/1.0"})
-            with urllib.request.urlopen(req, timeout=15) as resp:
+            with urllib.request.urlopen(req, timeout=20) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
             for hit in data.get("hits", []):
                 mp4_url = (hit.get("urls") or {}).get("mp4")
                 if mp4_url:
                     urllib.request.urlretrieve(mp4_url, out_mp4)
-                    if out_mp4.exists() and out_mp4.stat().st_size > 50_000:
+                    if out_mp4.exists() and out_mp4.stat().st_size > 80_000:
                         return True
         except Exception as exc:
             print(f"[stock] Coverr fallback: {exc}", file=sys.stderr)
@@ -119,10 +121,58 @@ def fetch_stock_video(query: str, out_mp4: Path) -> bool:
     return False
 
 
+def generate_gemini_tts(text: str, voice_name: str, style_prompt: str, out_wav: Path) -> bool:
+    """Call Gemini TTS REST API (gemini-2.5-flash-preview-tts) and save raw PCM as WAV."""
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        return False
+
+    model = os.getenv("GEMINI_TTS_MODEL", "gemini-2.5-flash-preview-tts").strip()
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={urllib.parse.quote(api_key)}"
+    prompt_text = f"{style_prompt.strip()}\n\nRead aloud in natural Bengali:\n{text}" if style_prompt else text
+    payload = {
+        "contents": [{"parts": [{"text": prompt_text}]}],
+        "generationConfig": {
+            "responseModalities": ["AUDIO"],
+            "speechConfig": {
+                "voiceConfig": {
+                    "prebuiltVoiceConfig": {"voiceName": voice_name}
+                }
+            },
+        },
+    }
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=45) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+
+    candidates = data.get("candidates") or []
+    parts = ((candidates[0].get("content") or {}).get("parts") or []) if candidates else []
+    inline = parts[0].get("inlineData") if parts else None
+    if not inline or not inline.get("data"):
+        return False
+
+    pcm_bytes = base64.b64decode(inline["data"])
+    mime = (inline.get("mimeType") or "").lower()
+    if "wav" in mime:
+        out_wav.write_bytes(pcm_bytes)
+    else:
+        with wave.open(str(out_wav), "wb") as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(24000)
+            wf.writeframes(pcm_bytes)
+    return out_wav.exists() and out_wav.stat().st_size > 2000
+
+
 async def generate_edge_tts(text: str, voice: str, out_mp3: Path) -> None:
     import edge_tts  # type: ignore
 
-    communicate = edge_tts.Communicate(text=text, voice=voice, rate="+5%", pitch="+1Hz")
+    communicate = edge_tts.Communicate(text=text, voice=voice, rate="+2%", pitch="-1Hz")
     await communicate.save(str(out_mp3))
 
 
@@ -201,33 +251,54 @@ def synthesize_audio_bed(scenes: list[dict], total: float, out_wav: Path, sample
         wf.writeframes(bytes(frames))
 
 
-def build_voice_track(scenes: list[dict], voice: str, out_wav: Path, skip_tts: bool = False) -> float:
+def build_voice_track(scenes: list[dict], edge_voice: str, gemini_voice: str, voice_style: str, out_wav: Path, skip_tts: bool = False) -> float:
     vo_dir = WORK_DIR / "vo"
     vo_dir.mkdir(parents=True, exist_ok=True)
     cursor = 0.0
     parts: list[Path] = []
+    warm_eq = "highpass=f=80,equalizer=f=3000:t=q:w=1.2:g=2.5"
 
     for i, sc in enumerate(scenes):
         part_wav = vo_dir / f"scene_{i:02d}.wav"
         min_dur = float(sc.get("min_duration", 5.5))
         if not skip_tts:
-            raw_mp3 = vo_dir / f"scene_{i:02d}.mp3"
-            try:
-                asyncio.run(generate_edge_tts(sc["voiceover"], voice, raw_mp3))
-                vo_dur = ffprobe_duration(raw_mp3)
-                target_dur = max(min_dur, vo_dur + 0.45)
-                run([
-                    "ffmpeg", "-y", "-i", str(raw_mp3),
-                    "-af", f"apad=whole_dur={target_dur:.3f}",
-                    "-ar", "44100", "-ac", "1", str(part_wav),
-                ])
-            except Exception as exc:
-                print(f"[warn] TTS failed for {sc['id']}: {exc}; using silence", file=sys.stderr)
-                make_silence_wav(part_wav, min_dur)
-                target_dur = min_dur
+            produced = False
+            if os.getenv("GEMINI_API_KEY", "").strip():
+                raw_gem = vo_dir / f"scene_{i:02d}_gem.wav"
+                try:
+                    if generate_gemini_tts(sc["voiceover"], gemini_voice, voice_style, raw_gem):
+                        vo_dur = ffprobe_duration(raw_gem)
+                        target_dur = max(min_dur, vo_dur + 0.45)
+                        run([
+                            "ffmpeg", "-y", "-i", str(raw_gem),
+                            "-af", f"{warm_eq},apad=whole_dur={target_dur:.3f}",
+                            "-ar", "44100", "-ac", "1", str(part_wav),
+                        ])
+                        produced = True
+                        print(f"[tts] Gemini TTS OK for {sc['id']} ({vo_dur:.2f}s)")
+                except Exception as exc:
+                    print(f"[tts] Gemini fallback for {sc['id']}: {exc}", file=sys.stderr)
+
+            if not produced:
+                raw_mp3 = vo_dir / f"scene_{i:02d}.mp3"
+                try:
+                    asyncio.run(generate_edge_tts(sc["voiceover"], edge_voice, raw_mp3))
+                    vo_dur = ffprobe_duration(raw_mp3)
+                    target_dur = max(min_dur, vo_dur + 0.45)
+                    run([
+                        "ffmpeg", "-y", "-i", str(raw_mp3),
+                        "-af", f"{warm_eq},apad=whole_dur={target_dur:.3f}",
+                        "-ar", "44100", "-ac", "1", str(part_wav),
+                    ])
+                    print(f"[tts] Edge TTS fallback OK for {sc['id']} ({vo_dur:.2f}s)")
+                except Exception as exc:
+                    print(f"[warn] TTS failed for {sc['id']}: {exc}; using silence", file=sys.stderr)
+                    make_silence_wav(part_wav, min_dur)
+                    target_dur = min_dur
         else:
             make_silence_wav(part_wav, min_dur)
             target_dur = min_dur
+
         sc["start"] = round(cursor, 3)
         sc["end"] = round(cursor + target_dur, 3)
         cursor += target_dur
@@ -307,9 +378,11 @@ def main() -> None:
     height = int(config.get("height", 1920))
     fps = int(config.get("fps", 30))
     theme = os.getenv("VIDEO_THEME", config.get("theme") or config.get("style") or "flat-space-explainer")
-    voice = os.getenv("EDGE_VOICE", config.get("edge_voice", "bn-BD-PradeepNeural"))
+    edge_voice = os.getenv("EDGE_VOICE", config.get("edge_voice", "bn-BD-PradeepNeural"))
+    gemini_voice = os.getenv("GEMINI_VOICE", config.get("gemini_voice", "Puck"))
+    voice_style = config.get("voice_style", "Speak naturally like a warm, friendly Bangladeshi content creator with clear pauses and human tone.")
     use_stock = bool(config.get("use_stock_video", True))
-    stock_query = config.get("stock_query", "smartphone artificial intelligence technology")
+    stock_query = config.get("stock_query", "europe travel aerial scenic")
 
     voice_wav = WORK_DIR / "voice.wav"
     bed_wav = WORK_DIR / "bed.wav"
@@ -318,10 +391,10 @@ def main() -> None:
     final_srt = OUT_DIR / "ai_mobile_5_tips.srt"
 
     if args.self_test:
-        total = build_voice_track(scenes, voice, voice_wav, skip_tts=True)
+        total = build_voice_track(scenes, edge_voice, gemini_voice, voice_style, voice_wav, skip_tts=True)
         synthesize_audio_bed(scenes, total, bed_wav)
         write_bengali_srt(scenes, final_srt)
-        print(f"[self-test OK] theme={theme}, total={total:.2f}s, voice={voice_wav.stat().st_size}B, bed={bed_wav.stat().st_size}B, srt={final_srt.stat().st_size}B")
+        print(f"[self-test OK] theme={theme}, gemini_voice={gemini_voice}, total={total:.2f}s, voice={voice_wav.stat().st_size}B, bed={bed_wav.stat().st_size}B, srt={final_srt.stat().st_size}B")
         return
 
     stock_mp4: Path | None = None
@@ -331,7 +404,7 @@ def main() -> None:
             stock_mp4 = candidate
             print(f"[stock] Using stock video background for '{stock_query}'")
 
-    total = build_voice_track(scenes, voice, voice_wav, skip_tts=args.skip_tts)
+    total = build_voice_track(scenes, edge_voice, gemini_voice, voice_style, voice_wav, skip_tts=args.skip_tts)
     timeline = {"theme": theme, "transparent": stock_mp4 is not None, "total": total, "scenes": scenes}
     (OUT_DIR / "timeline.json").write_text(json.dumps(timeline, ensure_ascii=False, indent=2), encoding="utf-8")
     write_bengali_srt(scenes, final_srt)
@@ -342,7 +415,7 @@ def main() -> None:
     run([
         "ffmpeg", "-y", "-i", str(silent_mp4), "-i", str(voice_wav), "-i", str(bed_wav),
         "-filter_complex",
-        "[1:a]volume=1.0[vo];[2:a]volume=0.85[bed];[vo][bed]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11[aout]",
+        "[1:a]volume=1.0[vo];[2:a]volume=0.80[bed];[vo][bed]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11[aout]",
         "-map", "0:v", "-map", "[aout]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart",
         str(final_mp4),
     ])

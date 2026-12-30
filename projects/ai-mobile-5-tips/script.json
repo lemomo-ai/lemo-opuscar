@@ -6,8 +6,11 @@
   "width": 1080,
   "height": 1920,
   "fps": 30,
+  "gemini_voice": "Puck",
   "edge_voice": "bn-BD-PradeepNeural",
-  "use_stock_video": false,
+  "voice_style": "Speak naturally like a warm, friendly Bangladeshi travel host on Instagram Reels. Energetic yet calm, natural human pauses, smiling tone, crystal-clear Bengali pronunciation.",
+  "use_stock_video": true,
+  "stock_query": "europe travel aerial scenic",
   "scenes": [
     {
       "id": "hook",
