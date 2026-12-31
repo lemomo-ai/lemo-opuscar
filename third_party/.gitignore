@@ -1,0 +1,3 @@
+# The clones (about 4 GB, their own licences): bash third_party/fetch.sh downloads them at the pinned commits
+/video_repositories/
+/claude_optimization/

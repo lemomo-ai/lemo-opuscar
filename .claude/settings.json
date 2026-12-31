@@ -1,0 +1,12 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": "CLAUDE_CONFIG_DIR=\"$CLAUDE_PROJECT_DIR/.claude/chisle\" node \"$CLAUDE_PROJECT_DIR/.claude/chisle/hooks/chisle-compress-output.js\"", "timeout": 20 }
+        ]
+      }
+    ]
+  }
+}

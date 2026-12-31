@@ -1,0 +1,4 @@
+chisle-spill/
+chisle-dedup/
+.chisle-*
+!.chisle-active
