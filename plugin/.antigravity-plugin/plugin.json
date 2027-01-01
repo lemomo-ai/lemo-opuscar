@@ -1,0 +1,26 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "lemo-opuscar",
+  "displayName": "Lemo-Opuscar",
+  "version": "2.0.0",
+  "description": "Direct and produce films in Lemo-Opuscar's code-rendered visual styles with its guides and rendering toolkit.",
+  "suggestedPrompts": [
+    "Make a film in the Neon Tubes style about my family's coffee farm.",
+    "Help me choose a Lemo-Opuscar style for an explainer about renewable energy.",
+    "Help me adapt a Lemo-Opuscar style into my own."
+  ],
+  "author": {
+    "name": "Lemomo",
+    "url": "https://github.com/lemomo-ai"
+  },
+  "homepage": "https://lemomo-ai.github.io/lemo-opuscar/",
+  "repository": "https://github.com/lemomo-ai/lemo-opuscar",
+  "license": "MIT AND CC-BY-NC-4.0",
+  "keywords": [
+    "film",
+    "animation",
+    "video",
+    "creative",
+    "style"
+  ]
+}

@@ -17,7 +17,7 @@
 > [!IMPORTANT]
 > **这一版经 Claude Fable 5.2 审计和改进。**
 >
-> **本插件为 Claude 专用。** Claude Fable、Opus、Sonnet 都能用，推理强度（effort）建议选 **high**（在 Claude Code 里输入 `/effort high`）。其他模型适配度不高，请谨慎使用。
+> **主要为 Claude Code 构建，也支持 Antigravity。** Claude Fable、Opus、Sonnet 都能用，推理强度（effort）建议选 **high**（在 Claude Code 里输入 `/effort high`）。Antigravity 用户可安装下面的原生插件。
 
 ## 🆕 最新
 
@@ -51,6 +51,15 @@ claude plugin install lemo-opuscar@lemolab
 ```
 
 之后在任何目录都能用。第一次使用时，它会把指南、工具和风格提示词下载到 `~/lemo-opuscar`，所有片子共用这一份；每支片子的工程，从源码到成片，都放在你发起时所在的文件夹里。其他 agent 可以把 [`plugin/skills/lemo-opuscar/`](plugin/skills/lemo-opuscar/) 复制到它们的 skills 目录。
+
+**Antigravity。** 在本仓库的 clone 根目录运行以下命令，验证并安装原生插件：
+
+```sh
+agy plugin validate --strict ./plugin
+agy plugin install ./plugin
+```
+
+也可以把 `plugin/` 复制到工作区的 `.agents/plugins/lemo-opuscar/`，或全局目录 `~/.gemini/config/plugins/lemo-opuscar/`。输入 `/lemo-opuscar` 启动 skill，也可以直接描述想做的影片。详情见 [`plugin/README.md`](plugin/README.md)。
 
 **或者 clone 仓库。** 片子做到仓库里的 `films/<名字>/`。
 
