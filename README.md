@@ -19,7 +19,7 @@
 > [!IMPORTANT]
 > **This release was audited and improved with Claude Fable 5.2.**
 >
-> **Built for Claude.** Claude Fable, Opus and Sonnet all work; set effort to **high** (in Claude Code, type `/effort high`). Other models may not reproduce the styles well, so use them with care.
+> **Built for Claude Code, with Antigravity support.** Claude Fable, Opus and Sonnet all work; set effort to **high** (in Claude Code, type `/effort high`). Antigravity users can install the native plugin below.
 
 ## 🆕 New
 
@@ -53,6 +53,15 @@ claude plugin install lemo-opuscar@lemolab
 ```
 
 Then use it from any folder. On first use it downloads the guides, tools and style prompts to `~/lemo-opuscar`, shared by all your films; each film's project, from source to finished video, goes in the folder you started from. For other agents, copy [`plugin/skills/lemo-opuscar/`](plugin/skills/lemo-opuscar/) into their skills folder.
+
+**Antigravity.** From a clone of this repository, validate and install the native plugin:
+
+```sh
+agy plugin validate --strict ./plugin
+agy plugin install ./plugin
+```
+
+You can also install it for a workspace by copying `plugin/` to `.agents/plugins/lemo-opuscar/`, or globally to `~/.gemini/config/plugins/lemo-opuscar/`. Type `/lemo-opuscar` to start the skill, or describe the film you want. See [`plugin/README.md`](plugin/README.md) for details.
 
 **Or clone the repo.** Films go into `films/<name>/` inside it.
 
